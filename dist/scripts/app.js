@@ -57,11 +57,11 @@
     ['My workspace',[['profile','My profile','profile'],['saved','Saved','bookmark'],['documents','Documents','folder'],['applications','Applications','clipboard']]]
   ];
   const stages = [
-    {id:'school',title:'School years',icon:'book',desc:'School scholarships, supplies and help staying in education.'},
+    {id:'school',title:'School years',icon:'book',desc:'Scholarships and support for children in school.'},
     {id:'higher',title:'Higher education',icon:'school',desc:'Tuition support, student scholarships and study expenses.'},
     {id:'first',title:'Starting work',icon:'briefcase',desc:'Apprenticeships, job services and support when you start work.'},
     {id:'working',title:'Working life',icon:'tools',desc:'Skills training, self-employment and support for workers.'},
-    {id:'family',title:'Home & family',icon:'home',desc:'Housing, household support and benefits for families.'},
+    {id:'family',title:'Home & family',icon:'home',desc:'Household services and benefits for family members.'},
     {id:'later',title:'Later life',icon:'sun',desc:'Pensions, senior citizen services and care support.'}
   ];
   const meta = {
@@ -76,7 +76,7 @@
   };
   const matches = {match:['Profile matches','good'],possible:['More details needed','review'],mismatch:['Criteria not met','neutral'],review:['Check official rules','review']};
   const availabilityLabels = {today:['Due today · check time','review'],upcoming:['Upcoming','cool'],open:['Open notice','good'],registration:['Portal registration','cool'],check:['Check conditions','review'],closed:['Closed','neutral']};
-  const progress = ['Preparing','Submitted','Under review','Benefit received','Closed'];
+  const progress = ['Preparing','Submitted','Under review','Selected / offered','Benefit received','Not selected','Closed'];
   const profileOptions = {
     state:[['UP','Uttar Pradesh'],['other','Another state or union territory']],
     education:[['diploma','Completed diploma'],['degree','Completed degree'],['school','School education (up to Class 12)'],['none','No completed qualification'],['other','Another qualification']],
@@ -132,18 +132,19 @@
   }
   function oppCard(x,compact=false) {
     const a=availability(x), m=info(x).status;
-    return `<article class="opp-card">${mark(x)}<div class="tile-main"><div class="eyetext">${esc(x.type)}</div><h3><a href="#opportunity/${x.id}">${esc(x.title)}</a></h3>${compact?'':`<p>${esc(x.summary)}</p>${listingFacts(x)}`}<div class="tile-meta">${pill(...availabilityLabels[a])}${x.closesOn?`<span>${a==='closed'?'Closed':'Closes'} ${date(x.closesOn)}</span>`:''}${compact?'':pill(...matches[m])}</div></div>${bookmark(x)}</article>`;
+    return `<article class="opp-card">${mark(x)}<div class="tile-main"><div class="eyetext">${esc(x.type)}</div><h3><a href="#opportunity/${x.id}">${esc(x.title)}</a></h3>${compact?'':`<p>${esc(x.summary)}</p>${listingFacts(x)}`}<div class="tile-meta">${pill(...availabilityLabels[a])}${x.closesOn?`<span>${a==='closed'?'Closed':a==='check'?'Last listed deadline':'Closes'} ${date(x.closesOn)}</span>`:''}${compact?'':pill(...matches[m])}</div></div>${bookmark(x)}</article>`;
   }
   function section(title,path,label){return `<div class="section-head"><h2>${title}</h2>${path?link(path,label,'linkbtn'):''}</div>`;}
   function metric(path,glyph,tone,count,title) {return `<a class="metric" href="#${path}">${box(glyph,tone)}<span><b>${count}</b><small>${title}</small></span></a>`;}
   function inStage(s) {return catalog.filter(x=>x.stages.includes(s.id) && !x.removed);}
+  function listingCount(s) {const count=inStage(s).length;return count+' '+(count===1?'listing':'listings');}
   function stageLink(s) {return link('opportunities/'+s.id,s.title,'stage-link');}
   function selectedStage() {return stages.find(s=>s.id===currentRoute().id);}
   function overview() {
     return intro('overview')+`<section class="journey"><img src="images/journey.png" alt="" class="journey-art"><div class="hero-copy"><span class="kicker">${icon('stages')} Scheme finder</span><h2>Opportunities for every life stage</h2><p>Find scholarships, jobs and benefits from national and Uttar Pradesh providers.</p><div class="hero-actions">${link('opportunities','Explore opportunities','btn','compass')}${link('profile','Edit profile','linkbtn')}</div></div></section>
     <div class="metrics">${metric('opportunities','compass','green',catalog.filter(x=>!x.removed).length,'Opportunities')}${metric('saved','bookmark','peach',state.saved.length,'Saved for later')}${metric('applications','clipboard','blue',Object.keys(state.tracker).length,'Applications tracked')}</div>
     <div class="overview-grid"><section class="pane pane-pad">${section('Featured opportunities','opportunities','View all')}<div class="opp-list">${sorted(catalog.filter(x=>!x.removed)).slice(0,3).map(x=>oppCard(x,true)).join('')}</div></section>
-    <section class="pane pane-pad">${section('Your life stages','stages','View all')}<ol class="path-list">${stages.map(s=>`<li><span class="stepdot live">${icon(s.icon)}</span>${stageLink(s)}<div class="stage-meta live">${inStage(s).length} listings</div></li>`).join('')}</ol></section></div>`;
+    <section class="pane pane-pad">${section('Your life stages','stages','View all')}<ol class="path-list">${stages.map(s=>`<li><span class="stepdot live">${icon(s.icon)}</span>${stageLink(s)}<div class="stage-meta live">${listingCount(s)}</div></li>`).join('')}</ol></section></div>`;
   }
   function empty(glyph,title,desc,path='',label=''){return `<div class="empty">${box(glyph)}<h3>${esc(title)}</h3><p>${esc(desc)}</p>${path?link(path,label,'subbtn'):''}</div>`;}
   function option(value,label,selected){return `<option value="${esc(value)}" ${String(selected)===String(value)?'selected':''}>${esc(label)}</option>`;}
@@ -165,7 +166,7 @@
     return intro('opportunities') + update +`<div class="pane filterbar"><label class="searchwrap">${icon('search')}<input class="control" data-filter="query" value="${esc(filters.query)}" type="search" placeholder="Qualification or location" aria-label="Search opportunities by keyword, qualification or location"></label><select class="control" data-stage-picker aria-label="Filter by life stage">${option('','All life stages',selectedStage()?.id || '')}${stages.map(s=>option(s.id,s.title,selectedStage()?.id)).join('')}</select><select class="control" data-filter="type" aria-label="Filter by opportunity type">${option('','All opportunity types',filters.type)}${types.map(t=>option(t,t,filters.type)).join('')}</select><select class="control" data-filter="match" aria-label="Filter by profile match">${option('','All profile matches',filters.match)}${Object.entries(matches).map(([v,[l]])=>option(v,l,filters.match)).join('')}</select><select class="control" data-filter="availability" aria-label="Filter by availability">${option('','All availability',filters.availability)}${Object.entries(availabilityLabels).map(([v,[l]])=>option(v,l,filters.availability)).join('')}</select></div><div id="results">${results()}</div>`;
   }
   function lifeStages() {
-    return intro('stages') + `<div class="stage-grid">${stages.map(s=>`<a class="stage-tile" href="#opportunities/${s.id}"><div class="tile-top">${box(s.icon)}${pill(inStage(s).length+' listings')}</div><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></a>`).join('')}</div>`;
+    return intro('stages') + `<div class="stage-grid">${stages.map(s=>`<a class="stage-tile" href="#opportunities/${s.id}"><div class="tile-top">${box(s.icon)}${pill(listingCount(s))}</div><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></a>`).join('')}</div>`;
   }
   function sources() {
     const snapshot = window.SOURCE_UPDATES;
@@ -190,7 +191,7 @@
   function documents() {
     const items=chosenItems();
     const names=[...new Set(items.flatMap(x=>x.documents))], ready=names.filter(x=>state.ready[x]).length;
-    return intro('documents')+(!items.length?`<div class="pane">${empty('folder','Build your checklist','Save or track an opportunity to see its document requirements here.','opportunities','Explore opportunities')}</div>`:`<section class="pane pane-pad">${section('Documents and information')}<p class="hint">${ready} of ${names.length} marked ready across your saved and tracked opportunities.</p>${docRows(items)}</section>`);
+    return intro('documents')+(!items.length?`<div class="pane">${empty('folder','Build your checklist','Save or track an opportunity to see its document requirements here.','opportunities','Explore opportunities')}</div>`:`<section class="pane pane-pad">${section('Documents and information')}<p class="hint">${names.length ? ready+' of '+names.length+' marked ready across your saved and tracked opportunities.' : 'Open the official notice for document requirements. These listings have no reviewed checklist yet.'}</p>${docRows(items)}</section>`);
   }
   function trackerSelect(id,label){return `<select class="control" data-progress="${id}" aria-label="Application progress for ${esc(label)}">${progress.map(p=>option(p,p,state.tracker[id])).join('')}</select>`;}
   function applications(){const items=catalog.filter(x=>accountStatus(x.id));return intro('applications')+(items.length?`<section class="pane pane-pad">${items.map(x=>`<div class="track-row">${mark(x)}<div class="track-info"><a href="#opportunity/${x.id}">${esc(x.title)}</a><div class="hint">${esc(x.provider)}</div></div>${trackerSelect(x.id,x.title)}<button class="iconbtn" aria-label="Stop tracking ${esc(x.title)}" data-remove="${x.id}">${icon('trash')}</button></div>`).join('')}</section>`:`<div class="pane">${empty('clipboard','No applications tracked yet','Open an opportunity and choose Track progress to start your own record.','opportunities','Explore opportunities')}</div>`);}

@@ -11,7 +11,10 @@
       if (item.stale) return 'The directory listed this opportunity, but its detail page could not be refreshed.';
       return '';
     }
-    if (snapshot.directoryDeadlines?.[item.id] && snapshot.directoryDeadlines[item.id] !== item.closesOn) return 'The official directory gives a different deadline from the reviewed notice. Confirm the current date with the provider.';
+    if (snapshot.directoryDeadlines?.[item.id] && snapshot.directoryDeadlines[item.id] !== item.closesOn) {
+      const directoryDate = snapshot.directoryDeadlines[item.id];
+      return 'The latest official directory gives '+directoryDate+' as the deadline. This differs from the reviewed notice. Confirm the date with the provider.';
+    }
     const check = snapshot.checks[item.id];
     if (check?.pendingReview || check?.status === 'changed') return 'The official source changed after editorial review. Check the latest notice for qualifications and deadlines.';
     if (check?.status === 'unavailable') return 'The latest automated check could not confirm the official source. The last reviewed details are shown.';
@@ -20,7 +23,10 @@
   };
 
   window.yojanaNeedsReview = function (item, now = Date.now()) {
-    if (item.discovered) return !!window.yojanaSourceNote(item, now);
+    if (item.discovered) {
+      const feed = snapshot.feeds[item.feed];
+      return item.removed || feed?.status !== 'ok' || now - Date.parse(item.seen) > 2 * day;
+    }
     const check = snapshot.checks[item.id];
     const last = Math.max(Date.parse(item.verified + 'T00:00:00+05:30'), Date.parse(check?.lastSuccess) || 0);
     const directoryDate = snapshot.directoryDeadlines?.[item.id];
@@ -28,19 +34,37 @@
   };
 
   for (const row of snapshot.items) {
-    const scheme = row.feed === 'up-msme';
-    const provider = scheme ? 'Government of Uttar Pradesh · MSME Department' : 'Indian Institute of Technology Kanpur';
+    let description;
+    if (row.feed === 'nsp') {
+      description = {
+        provider: 'National Scholarship Portal', abbr: 'NSP', type: 'Scholarship notice', theme: 'purple',
+        summary: 'Scholarship listed on the National Scholarship Portal for the cycle beginning in '+row.opensOn.slice(0,4)+'.',
+        location: 'India · check region and institution rules in the guidelines',
+        benefit: 'See the scheme guidelines for the award amount, course coverage and renewal rules.',
+        intakeNote: 'The date shown is the NSP student application deadline. Check announcements for separate fresh or renewal instructions.',
+        additionalSource: {label:'NSP student application calendar', url:row.apply}
+      };
+    } else if (row.feed === 'up-msme') {
+      description = {
+        provider: 'Government of Uttar Pradesh · MSME Department', abbr: 'UP MSME', type: 'State scheme or service', theme: 'green',
+        summary: 'Listed in the Uttar Pradesh MSME scheme directory.', location:'Uttar Pradesh',
+        benefit:'Read the department’s description for benefits, eligible applicants and how to apply.',
+        intakeNote:'Confirm current intake and any district-specific requirements with the department.'
+      };
+    } else {
+      description = {
+        provider: 'Indian Institute of Technology Kanpur', abbr: 'IITK', type: 'Project recruitment', theme: 'blue',
+        summary: 'Recruitment notice from ' + (row.department || 'IIT Kanpur') + '.',
+        location: 'IIT Kanpur recruitment · work location in notice',
+        benefit: 'Read the recruitment notice for the appointment terms, payment and selection process.',
+        intakeNote: 'The deadline comes from the institute’s vacancy directory. Check the notice for its closing time and any extension.'
+      };
+    }
     window.CATALOG.push({
-      ...row, discovered: true, provider, abbr: scheme ? 'UP MSME' : 'IITK',
-      type: scheme ? 'State scheme or service' : 'Project recruitment',
-      theme: scheme ? 'green' : 'blue',
-      summary: scheme ? 'Listed in the Uttar Pradesh MSME scheme directory.' : 'Recruitment notice from ' + (row.department || 'IIT Kanpur') + '.',
-      benefit: scheme ? 'Read the department’s description for benefits, eligible applicants and how to apply.' : 'Read the recruitment notice for the appointment terms, payment and selection process.',
-      qualification: row.excerpt ? 'From the official page · ' + row.excerpt : 'See the requirements in the official notice.',
-      location: scheme ? 'Uttar Pradesh' : 'IIT Kanpur recruitment · work location in notice',
-      intake: !scheme && row.closesOn ? 'open' : 'check',
-      intakeNote: scheme ? 'The department lists this scheme. Confirm current intake and any district-specific requirements with the provider.' : 'The deadline is taken from the institute’s vacancy directory. Check the linked notice for the closing time and any extension.',
-      apply: row.source, verified: row.detailChecked?.slice(0,10) || row.seen.slice(0,10),
+      ...row, ...description, discovered: true,
+      qualification: row.excerpt ? 'From the official rules · ' + row.excerpt : 'Read the full qualifications in the official guidelines.',
+      intake: row.closesOn ? 'open' : 'check',
+      apply: row.apply || row.source, verified: row.detailChecked?.slice(0,10) || row.seen.slice(0,10),
       documents: [], criteria: [], confirmations: [],
       steps: ['Open the official listing and read its complete qualifications and document requirements.', 'Use the application method and contact details specified by the provider.']
     });

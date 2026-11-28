@@ -4,15 +4,20 @@ import hashlib
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from lxml import html
+from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist/data/source-updates.js"
@@ -26,6 +31,7 @@ DIRECTORIES = {
     "iitk-scientific": ("IIT Kanpur · research jobs", BASE + "scientific-and-research-staff"),
     "iitk-administrative": ("IIT Kanpur · administrative jobs", BASE + "administrative-staff"),
     "up-msme": ("UP MSME · state schemes", "https://msme1connect.up.gov.in/scheme/up-scheme"),
+    "nsp": ("National Scholarship Portal · scholarships", "https://scholarships.gov.in/All-Scholarships"),
 }
 DATE_RE = re.compile(r"\b(?:\d{1,2}(?:st|nd|rd|th)?[\s,\-]+[A-Za-z]{3,9}\.?[\s,\-]+\d{4}|[A-Za-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?[\s,]+\d{4})\b", re.I)
 
@@ -53,7 +59,16 @@ def dates(text):
 
 def get(url):
     request = Request(url, headers={"User-Agent": "YojanaPath/1.0 (+https://github.com/mayankkkp/yojana-path)"})
-    with urlopen(request, timeout=12) as response:
+    try:
+        response = urlopen(request, timeout=12)
+    except URLError as error:
+        if os.name != "nt" or not isinstance(error.reason, ssl.SSLCertVerificationError):
+            raise
+        # Windows curl uses the OS certificate store. Both transports verify TLS.
+        return subprocess.check_output(["curl.exe", "--fail", "--silent", "--show-error", "--location",
+                                        "--proto", "=https", "--proto-redir", "=https", "--max-time", "15",
+                                        "--max-filesize", "12000000", url], stderr=subprocess.DEVNULL, timeout=17)
+    with response:
         content = response.read(12_000_001)
         if len(content) > 12_000_000:
             raise ValueError("source exceeds size limit")
@@ -80,8 +95,40 @@ def allowed_link(base, path, prefix):
     return None
 
 
+def nsp_rows(base, doc):
+    records = {}
+    for heading in doc.xpath("//h6"):
+        box = heading.getparent()
+        title = words(heading)
+        spans = [words(span) for span in box.xpath("./span")]
+        specs = box.xpath(".//a[normalize-space()='Specifications']/@href")
+        if not specs:
+            continue
+        guide = allowed_link(base, specs[0], "/public/")
+        if not guide:
+            continue
+        def read_date(pattern):
+            values = [m.group(1) for text in spans if (m := re.fullmatch(pattern + r"\s*:\s*(\d{2}-\d{2}-\d{4})",text,re.I))]
+            return datetime.strptime(values[0], "%d-%m-%Y").date() if len(values) == 1 else None
+        start = read_date(r"Scheme Open from")
+        end = read_date(r"Student Application (?:Open till|Closed on)")
+        if not start or not end or end < start:
+            continue
+        school = re.search(r"pre[\s-]*matric|in schools|means[\s-]+cum[\s-]+merit", title, re.I)
+        both = re.search(r"post[\s-]*matric|free coaching", title, re.I)
+        stages = ["school","higher"] if both else ["school"] if school else ["higher"]
+        key = f"nsp:{start.year}:{title.casefold()}"
+        records[key] = {"title": title, "stages": stages, "source": guide, "opensOn": start.isoformat(),
+                        "closesOn": end.isoformat(), "apply": base}
+    if not records:
+        raise ValueError("no student application windows recognised")
+    return records
+
+
 def index_rows(key, base, doc):
     rows = {}
+    if key == "nsp":
+        return nsp_rows(base, doc)
     if key == "up-msme":
         for a in doc.xpath("//a[@href]"):
             url = allowed_link(base, a.get("href"), "/scheme-list/")
@@ -143,11 +190,33 @@ def excerpt(key, doc):
     return " ".join(tokens[:24]) + ("…" if len(tokens) > 24 else "")
 
 
-def make_item(key, url, row, old):
-    item = {**row, "id": "source-" + hashlib.sha256(url.encode()).hexdigest()[:20], "source": url,
+def scholarship_excerpt(content):
+    if not content.startswith(b"%PDF-"):
+        raise ValueError("guideline is not a PDF")
+    pdf = PdfReader(BytesIO(content), strict=False)
+    for num in range(min(4, len(pdf.pages))):
+        text = pdf.pages[num].extract_text() or ""
+        match = re.search(r"(?im)^\s*(?:\d+[.)]\s*)?(?:eligibility(?:\s+(?:criteria|conditions))?|who can apply)\s*[:.\-]?\s*\n", text)
+        if not match:
+            continue
+        body = re.sub(r"^[\s\d.()•\-]+", "", text[match.end():])
+        sample = clean(body).split()[:24]
+        if len(sample) >= 9 and "..." not in " ".join(sample) and re.search(r"\b(?:student|students|candidate|applicant|income|admitted|studying|scholarship)\b"," ".join(sample),re.I):
+            return " ".join(sample) + "…"
+    return ""
+
+
+def make_item(key, url, row, old, shared_guide=False):
+    source = row.get("source", url)
+    item = {**row, "id": "source-" + hashlib.sha256(url.encode()).hexdigest()[:20], "source": source, "recordKey": url,
             "feed": key, "seen": STAMP, "removed": False, "stale": False}
+    if key == "nsp":
+        # A shared handbook may describe several different routes.
+        if shared_guide:
+            return {**item, "excerpt": "", "detailChecked": None}
     try:
-        item["excerpt"] = excerpt(key, page(get(url)))
+        content = get(source)
+        item["excerpt"] = scholarship_excerpt(content) if key == "nsp" else excerpt(key, page(content))
         item["detailChecked"] = STAMP
     except Exception:
         item.update(excerpt=old.get("excerpt", ""), detailChecked=old.get("detailChecked"), stale=True)
@@ -204,7 +273,7 @@ def refresh():
     previous = load_snapshot()
     cards = curated()
     known = {c["source"]: c for c in cards}
-    items = {i["source"]: i for i in previous["items"]}
+    items = {i.get("recordKey",i["source"]): i for i in previous["items"]}
     feeds, indexed, directory_deadlines = {}, {}, {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         futures = {pool.submit(lambda k, u: index_rows(k,u,page(get(u))), key, url): (key,label,url)
@@ -216,22 +285,27 @@ def refresh():
             try:
                 rows = future.result()
                 # A directory suddenly losing most visible schemes may be a partial response.
-                if key == "up-msme" and len(rows) < max(1, old.get("count", 0) // 2):
+                if key in ("up-msme","nsp") and len(rows) < max(1, old.get("count", 0) // 2):
                     raise ValueError("incomplete scheme directory")
                 state.update(status="ok", lastSuccess=STAMP, count=len(rows))
                 for link, item in items.items():
                     if item["feed"] == key and link not in rows:
                         item["removed"] = True
                 for link, row in rows.items():
-                    if link in known and row.get("closesOn"):
-                        directory_deadlines[known[link]["id"]] = row["closesOn"]
-                    elif link not in known:
+                    reviewed = known.get(row.get("source",link))
+                    if reviewed and key == "nsp" and row["opensOn"][:4] != str(reviewed.get("closesOn",""))[:4]:
+                        reviewed = None
+                    if reviewed and row.get("closesOn"):
+                        directory_deadlines[reviewed["id"]] = row["closesOn"]
+                    elif not reviewed:
                         indexed[link] = (key, row)
             except Exception as error:
                 state.update(status="unavailable",count=old.get("count",0))
                 print(key, type(error).__name__, str(error)[:160], file=sys.stderr)
             feeds[key] = state
-        fetched = {pool.submit(make_item,key,url,row,items.get(url,{})):url for url,(key,row) in indexed.items()}
+        guide_counts = Counter(row["source"] for key,row in indexed.values() if key == "nsp")
+        fetched = {pool.submit(make_item,key,url,row,items.get(url,{}),guide_counts[row.get("source")] > 1):url
+                   for url,(key,row) in indexed.items()}
         for future in concurrent.futures.as_completed(fetched):
             items[fetched[future]] = future.result()
         watches = dict(pool.map(lambda c: watch(c,previous["checks"].get(c["id"],{})),cards))

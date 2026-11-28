@@ -35,7 +35,9 @@ function browseFilter(kind,value){
   return doc.querySelector('#results').innerHTML;
 }
 assert.equal(new Set(records.map(x=>x.id)).size,records.length);
-assert.equal(new Set(records.map(x=>x.source)).size,records.length);
+// Different scholarships sometimes use the same set of official guidelines.
+const identities=records.map(x=>x.recordKey || x.source);
+assert.equal(new Set(identities).size,records.length);
 const stages=['school','higher','first','working','family','later'];
 for(const stage of stages){
   assert.ok(route('#stages').includes('href="#opportunities/'+stage+'"'));

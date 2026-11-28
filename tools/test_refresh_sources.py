@@ -6,6 +6,20 @@ import refresh_sources as refresh
 
 
 class DirectoryTests(unittest.TestCase):
+    def test_scholarship_deadline_belongs_to_students(self):
+        doc = html.fromstring("""<div><h6>Example Pre Matric Scholarship</h6>
+            <span>Scheme Open from : 01-06-2026</span>
+            <span>Student Application Closed on : 15-11-2026</span>
+            <span>Institute Verification Open till:30-11-2026</span>
+            <a href="/public/schemeGuidelines/guide.pdf">Specifications</a></div>""")
+        entries = refresh.nsp_rows(refresh.DIRECTORIES["nsp"][1],doc)
+        item = next(iter(entries.values()))
+        self.assertEqual(item["closesOn"],"2026-11-15")
+        self.assertEqual(item["stages"],["school"])
+        doc.xpath("./span")[1].drop_tree()
+        with self.assertRaises(ValueError):
+            refresh.nsp_rows(refresh.DIRECTORIES["nsp"][1],doc)
+
     def test_job_extension_and_official_domain(self):
         start = refresh.TODAY.strftime("%d %B, %Y")
         end = (refresh.TODAY + timedelta(days=3)).strftime("%B %d, %Y")

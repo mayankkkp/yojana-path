@@ -17,6 +17,7 @@ Profiles, answers, bookmarks and tracking stay in the current browser. Applicati
 
 | Coverage | How it works |
 | --- | --- |
+| National Scholarship Portal | The updater reads the student application opening and closing dates for each supported listing, alongside its official guidelines. Verification dates for institutions are excluded. |
 | School, higher education, starting work, working life, home and family, later life | Each stage has reviewed listings with source links and profile checks. |
 | IIT Kanpur technical, scientific and administrative jobs | The updater reads recruitment tables, including identifiable extensions. Each imported record links to the individual notice and displays a short qualification excerpt when available. |
 | UP MSME schemes and services | The updater reads the public state directory and detail pages. Intake and remaining requirements are confirmed on the official page. |
@@ -42,7 +43,7 @@ A feed failure preserves its last records and successful check time. Entries tha
 Open `dist/index.html` directly or serve the static files with `python -m http.server 8000 --directory dist`. For the updater, install Python 3.12+, Node.js and the workflow's pinned HTML parser.
 
 ```sh
-python -m pip install lxml==6.1.1
+python -m pip install lxml==6.1.1 pypdf==6.21.4
 python -m unittest discover -s tools -p "test_*.py"
 python tools/refresh_sources.py
 node tools/check-app.cjs
