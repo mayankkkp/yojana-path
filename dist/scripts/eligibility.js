@@ -4,7 +4,7 @@
   const sample = {state: 'UP', education: 'diploma', branch: 'mechanical', age: 20, marks: 72, experience: 'none', priorApprentice: 'no', employment: 'seeking'};
   function ruleResult(rule, profile) {
     const answer = profile[rule.field];
-    if (answer === '' || answer == null) return 'unknown';
+    if (answer === '' || answer == null || rule.undetermined?.includes(answer)) return 'unknown';
     if (rule.test === 'in') return rule.value.includes(answer) ? 'yes' : 'no';
     if (rule.test === 'min') return Number(answer) >= rule.value ? 'yes' : 'no';
     if (rule.test === 'max') return Number(answer) <= rule.value ? 'yes' : 'no';

@@ -16,9 +16,14 @@ Yojana Path helps people in India find government schemes and employment opportu
 | --- | --- |
 | National Apprenticeship Training Scheme (NATS) | Registration for apprenticeship training after a diploma or degree |
 | IndianOil Technician Apprenticeship | A dated recruitment notice with trade-specific criteria and an application deadline |
+| [ICTS Project Junior Engineer B (Civil)](https://icts.res.in/opportunities/trainee-jeb-sab-2026-09) | A paid Bengaluru post with a civil diploma, marks and experience requirement. The listing links to the official deadline extension. |
+| [IIT Kanpur Project Technical Officer](https://www.iitk.ac.in/dord/project/scdt-pto-26-11-26.html) | A paid project post in Kanpur for an experienced engineering diploma holder or B.Sc. graduate |
 | UP Rojgaar Sangam | Jobseeker registration, district job fairs and career services |
 | National Career Service | Job search, counselling and employment events |
 | PM Viksit Bharat Rozgar Yojana | A first-job incentive for qualifying employees entering formal employment |
+| [UP Mukhyamantri Yuva Udyami Vikas Abhiyan](https://msme1connect.up.gov.in/scheme-list/mukhyamantri-yuva-udyami-vikas-abhiyan) | Phase-one business loan interest support for eligible adults starting a microenterprise in UP |
+
+Visitors can read qualifications and locations before creating a profile. On **Opportunities**, search for a discipline or city and combine the opportunity type, availability and profile filters. A salaried job leads to a specific employer notice. Employment services lead to portals that list their own vacancies.
 
 Eligibility and availability are shown separately. A profile can meet the listed conditions even after an application window closes. Open the official notice to confirm the current rules and complete an application.
 
@@ -50,6 +55,6 @@ README.md
 
 ## Update and publish
 
-Edit [the catalog](dist/data/catalog.js) to add or revise a listing. Check the provider’s notice, record the verification date, and distinguish ongoing portal registration from an opening with a deadline. Keep the listing ID stable so existing bookmarks and application records still point to it.
+The catalog is maintained manually from official notices. Edit [the catalog](dist/data/catalog.js) to add or revise a listing. Record the published qualifications, location, application route, source and verification date. Check for corrigenda and link the amendment when a deadline changes. Use the provider’s closing time in Indian Standard Time when published. A date without a time expires at the end of that day in India. Keep the listing ID stable so existing bookmarks and application records still point to it.
 
 Push changes to `main` to publish. The [Pages workflow](.github/workflows/pages.yml) deploys the contents of `dist/` at the live URL above. [View deployment runs](https://github.com/mayankkkp/yojana-path/actions/workflows/pages.yml).

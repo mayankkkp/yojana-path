@@ -13,7 +13,8 @@
     saved: Array.isArray(stored.saved) ? stored.saved.filter(id => catalog.some(x => x.id === id)) : [],
     ready: {...stored.ready}, tracker: {...stored.tracker}, answers: {...stored.answers}, changes: Array.isArray(stored.changes) ? stored.changes : []
   };
-  const filters = {query: '', match: '', availability: ''};
+  const initialFilters = {query: '', type: '', match: '', availability: ''};
+  const filters = {...initialFilters};
   let mobileOpen = false;
   let toastTimer;
   const icons = {
@@ -65,7 +66,7 @@
   ];
   const meta = {
     overview:['Overview','Your opportunities and next steps, in one place.'],
-    opportunities:['Opportunities','Explore the diploma-to-first-job pilot in Uttar Pradesh.'],
+    opportunities:['Opportunities','Find jobs, apprenticeships and schemes for Uttar Pradesh diploma holders. Search by qualification, employer or location.'],
     stages:['Life stages','Explore how your scheme guide can grow with you.'],
     profile:['My profile','Your answers help check the rules for each opportunity.'],
     saved:['Saved opportunities','Opportunities you want to come back to.'],
@@ -79,7 +80,7 @@
     state:[['UP','Uttar Pradesh'],['other','Another state or union territory']],
     education:[['diploma','Completed diploma'],['degree','Completed degree'],['school','School / Class 12'],['other','Another qualification']],
     branch:[['mechanical','Mechanical / Automobile'],['electrical','Electrical / Electrical & Electronics'],['electronics','Electronics / Telecom / Instrumentation'],['civil','Civil'],['computer','Computer / IT'],['other','Other / not applicable']],
-    experience:[['none','No experience yet'],['under1','Less than one year'],['1plus','One year or more']],
+    experience:[['none','No experience yet'],['under1','Less than one year'],['1to2','1 to under 2 years'],['2plus','2 years or more']],
     priorApprentice:[['no','No'],['yes','Yes']],
     employment:[['seeking','Looking for my first job'],['employed','Employed'],['student','Studying']]
   };
@@ -120,20 +121,23 @@
     const selected = state.saved.includes(x.id);
     return `<button type="button" class="iconbtn ${selected?'selected':''}" data-bookmark="${x.id}" aria-label="${selected?'Unsave':'Save'} ${esc(x.title)}" aria-pressed="${selected}" title="${selected?'Remove from saved':'Save opportunity'}">${icon('bookmark')}</button>`;
   }
-  function mark(x){return box(({nats:'school',indianoil:'tools',rojgaar:'briefcase',ncs:'compass',pmvbry:'building'})[x.id],({orange:'peach',purple:'lilac'})[x.theme]||x.theme);}
+  function mark(x){return box(({nats:'school',indianoil:'tools',rojgaar:'briefcase',ncs:'compass',pmvbry:'building','icts-civil-2026-09':'briefcase','iitk-technical-officer-2026-228':'briefcase','up-cm-yuva':'building'})[x.id],({orange:'peach',purple:'lilac'})[x.theme]||x.theme);}
   function sorted(items) {
     const rank = x => ({match:0,possible:1,mismatch:3,outside:3})[info(x).status]+(availability(x)==='closed'?6:0);
     return [...items].sort((a,b)=>rank(a)-rank(b) || (availability(b)==='open')-(availability(a)==='open'));
   }
+  function listingFacts(x) {
+    return `<dl class="listing-facts"><dt>Qualifications</dt><dd>${esc(x.qualification)}</dd><dt>Location</dt><dd>${esc(x.location)}</dd></dl>`;
+  }
   function oppCard(x,compact=false) {
     const a=availability(x), m=info(x).status;
-    return `<article class="opp-card">${mark(x)}<div class="tile-main"><div class="eyetext">${esc(x.type)}</div><h3><a href="#opportunity/${x.id}">${esc(x.title)}</a></h3>${compact?'':`<p>${esc(x.summary)}</p>`}<div class="tile-meta">${pill(...availabilityLabels[a])}${compact?(x.closesOn?`<span>${a==='closed'?'Closed':'Closes'} ${date(x.closesOn)}</span>`:'') : pill(...matches[m])}</div></div>${bookmark(x)}</article>`;
+    return `<article class="opp-card">${mark(x)}<div class="tile-main"><div class="eyetext">${esc(x.type)}</div><h3><a href="#opportunity/${x.id}">${esc(x.title)}</a></h3>${compact?'':`<p>${esc(x.summary)}</p>${listingFacts(x)}`}<div class="tile-meta">${pill(...availabilityLabels[a])}${x.closesOn?`<span>${a==='closed'?'Closed':'Closes'} ${date(x.closesOn)}</span>`:''}${compact?'':pill(...matches[m])}</div></div>${bookmark(x)}</article>`;
   }
   function section(title,path,label){return `<div class="section-head"><h2>${title}</h2>${path?link(path,label,'linkbtn'):''}</div>`;}
   function metric(path,glyph,tone,count,title) {return `<a class="metric" href="#${path}">${box(glyph,tone)}<span><b>${count}</b><small>${title}</small></span></a>`;}
   function stageLink(s) {return s.id==='first'?link('opportunities',s.title,'stage-link'):`<button class="stage-link" data-stage="${s.id}">${s.title}</button>`;}
   function overview() {
-    return intro('overview')+`<section class="journey"><img src="images/journey.png" alt="" class="journey-art"><div class="hero-copy"><span class="kicker">${icon('stages')} Active life stage</span><h2>Diploma to first job</h2><p>Discover apprenticeships, employment services and first-job benefits in Uttar Pradesh.</p><div class="hero-actions">${link('opportunities','Explore opportunities','btn','compass')}${link('profile','Edit profile','linkbtn')}</div></div></section>
+    return intro('overview')+`<section class="journey"><img src="images/journey.png" alt="" class="journey-art"><div class="hero-copy"><span class="kicker">${icon('stages')} Active life stage</span><h2>Diploma to first job</h2><p>Explore jobs, apprenticeships and schemes for diploma holders in Uttar Pradesh.</p><div class="hero-actions">${link('opportunities','Explore opportunities','btn','compass')}${link('profile','Edit profile','linkbtn')}</div></div></section>
     <div class="metrics">${metric('opportunities','compass','green',catalog.length,'Opportunities')}${metric('saved','bookmark','peach',state.saved.length,'Saved for later')}${metric('applications','clipboard','blue',Object.keys(state.tracker).length,'Applications tracked')}</div>
     <div class="overview-grid"><section class="pane pane-pad">${section('Featured opportunities','opportunities','View all')}<div class="opp-list">${sorted(catalog).slice(0,3).map(x=>oppCard(x,true)).join('')}</div></section>
     <section class="pane pane-pad">${section('Your life stages','stages','View all')}<ol class="path-list">${stages.map(s=>`<li><span class="stepdot ${s.id==='first'?'live':''}">${icon(s.icon)}</span>${stageLink(s)}<div class="stage-meta ${s.id==='first'?'live':''}">${s.id==='first'?'Active pilot':'Preview'}</div></li>`).join('')}</ol></section></div>`;
@@ -141,17 +145,27 @@
   function empty(glyph,title,desc,path='',label=''){return `<div class="empty">${box(glyph)}<h3>${esc(title)}</h3><p>${esc(desc)}</p>${path?link(path,label,'subbtn'):''}</div>`;}
   function option(value,label,selected){return `<option value="${esc(value)}" ${String(selected)===String(value)?'selected':''}>${esc(label)}</option>`;}
   function results() {
-    const q=filters.query.trim().toLocaleLowerCase('en-IN');
-    const items=sorted(catalog.filter(x=>(!q||[x.title,x.abbr,x.provider,x.type,x.summary].join(' ').toLowerCase().includes(q))&&(!filters.match||info(x).status===filters.match)&&(!filters.availability||availability(x)===filters.availability)));
+    const terms = filters.query.toLocaleLowerCase('en-IN').split(/\s+/).filter(Boolean);
+    const items = sorted(catalog.filter(x => {
+      const searchable = [x.title, x.abbr, x.provider, x.type, x.summary, x.qualification, x.location].join(' ').toLocaleLowerCase('en-IN');
+      return terms.every(term => searchable.includes(term)) && (!filters.type || x.type === filters.type)
+        && (!filters.match || info(x).status === filters.match)
+        && (!filters.availability || availability(x) === filters.availability);
+    }));
     return `<div class="countline" aria-live="polite">${items.length} ${items.length===1?'opportunity':'opportunities'}</div>${items.length?`<div class="browse-grid">${items.map(x=>oppCard(x)).join('')}</div>`:`<div class="pane">${empty('search','No opportunities fit these filters','Try another search term or clear the filters.')}<div style="text-align:center;margin:-21px 0 24px"><button class="subbtn" data-action="clear">Clear filters</button></div></div>`}`;
   }
   function opportunities() {
     const newlyRelevant = catalog.filter(x => state.changes.includes(x.id) && availability(x) !== 'closed');
     const update = newlyRelevant.length ? '<div class="notice update-note"><strong>New since your profile update</strong><p>' + newlyRelevant.map(x=>link('opportunity/'+x.id,x.title,'source-link')).join(' · ') + ' may now be relevant. Review the remaining conditions.</p></div>' : '';
-    return intro('opportunities') + update +`<div class="pane filterbar"><label class="searchwrap">${icon('search')}<input class="control" data-filter="query" value="${esc(filters.query)}" type="search" placeholder="Search opportunities" aria-label="Search opportunities"></label><select class="control" data-filter="match" aria-label="Filter by profile match">${option('','All profile matches',filters.match)}${Object.entries(matches).map(([v,[l]])=>option(v,l,filters.match)).join('')}</select><select class="control" data-filter="availability" aria-label="Filter by availability">${option('','All availability',filters.availability)}${Object.entries(availabilityLabels).map(([v,[l]])=>option(v,l,filters.availability)).join('')}</select></div><div id="results">${results()}</div>`;
+    const types = [...new Set(catalog.map(x => x.type))].sort();
+    return intro('opportunities') + update +`<div class="pane filterbar"><label class="searchwrap">${icon('search')}<input class="control" data-filter="query" value="${esc(filters.query)}" type="search" placeholder="Qualification or location" aria-label="Search opportunities by keyword, qualification or location"></label><select class="control" data-filter="type" aria-label="Filter by opportunity type">${option('','All opportunity types',filters.type)}${types.map(t=>option(t,t,filters.type)).join('')}</select><select class="control" data-filter="match" aria-label="Filter by profile match">${option('','All profile matches',filters.match)}${Object.entries(matches).map(([v,[l]])=>option(v,l,filters.match)).join('')}</select><select class="control" data-filter="availability" aria-label="Filter by availability">${option('','All availability',filters.availability)}${Object.entries(availabilityLabels).map(([v,[l]])=>option(v,l,filters.availability)).join('')}</select></div><div id="results">${results()}</div>`;
   }
   function lifeStages() {return intro('stages')+`<div class="stage-grid">${stages.map(s=>{const live=s.id==='first',tag=live?'a':'button';return `<${tag} class="stage-tile ${live?'live':''}" ${live?'href="#opportunities"':`data-stage="${s.id}"`}><div class="tile-top">${box(s.icon,live?'green':'grey')}${pill(live?'Active pilot':'Preview',live?'good':'neutral')}</div><h3>${s.title}</h3><p>${s.desc}</p></${tag}>`;}).join('')}</div>`;}
-  const selectField=(name,label)=>`<label class="field">${esc(label)}<select class="control" name="${name}">${option('','Choose an answer',state.profile[name])}${profileOptions[name].map(([v,t])=>option(v,t,state.profile[name])).join('')}</select></label>`;
+  const selectField=(name,label)=>{
+    const choices = [...profileOptions[name]];
+    if (name === 'experience' && state.profile.experience === '1plus') choices.push(['1plus', 'One year or more (previous answer)']);
+    return `<label class="field">${esc(label)}<select class="control" name="${name}">${option('','Choose an answer',state.profile[name])}${choices.map(([v,t])=>option(v,t,state.profile[name])).join('')}</select></label>`;
+  };
   const numberField=(name,label,max,step)=>`<label class="field">${label}<input name="${name}" class="control" type="number" inputmode="${step===1?'numeric':'decimal'}" min="0" max="${max}" step="${step}" placeholder="Optional" value="${esc(state.profile[name])}"></label>`;
   function profile() {
     return intro('profile')+`<div class="details-grid"><form id="profile-form" class="pane pane-pad"><div class="form-head"><h2>Education & work</h2><p>Leave a field blank if you’re unsure.</p></div><div class="form-grid">${selectField('state','State of residence')}${numberField('age','Age in years',120,1)}${selectField('education','Highest completed qualification')}${selectField('branch','Diploma branch')}${numberField('marks','Aggregate diploma marks (%)',100,0.01)}${selectField('employment','Current work status')}${selectField('experience','Work experience after qualification')}${selectField('priorApprentice','Previous apprenticeship under the Apprentices Act')}</div><div class="actions"><button class="btn" type="submit">${icon('check')}Save & see matches</button><button type="button" class="linkbtn" data-action="sample">Fill example profile</button></div></form><aside class="pane pane-pad"><div class="form-head">${box('shield')}<h2 class="spaced">Your profile stays here</h2></div><p class="hint">Answers, saved schemes and checklist progress stay in this browser. You can track which documents you have without uploading them.</p><div class="actions"><button class="subbtn" data-action="reset">Clear local workspace</button></div></aside></div>`;
@@ -168,10 +182,10 @@
     if(!x) return empty('search','Opportunity unavailable','This link does not point to a catalog entry.','opportunities','Browse opportunities');
     const {status,checks}=info(x), a=availability(x),tracked=accountStatus(x.id);
     const statusText=({possible:'Add missing profile details or answer the questions below.',match:'Your answers meet the checks shown here. The provider makes the final decision.',mismatch:'One or more answers fall outside the listed rules.',outside:'The enabled pilot covers Uttar Pradesh diploma holders. The official service may have wider coverage.'})[status];
-    return `<a class="back" href="#opportunities">${icon('back')} Opportunities</a><section class="pane detail-top"><div class="block-title">${mark(x)}<div><div class="detail-kicker">${esc(x.provider)}</div><h1>${esc(x.title)}</h1></div></div><div class="badge-line">${pill(x.type)}${pill(...availabilityLabels[a])}</div><p>${esc(x.benefit)}</p></section>
+    return `<a class="back" href="#opportunities">${icon('back')} Opportunities</a><section class="pane detail-top"><div class="block-title">${mark(x)}<div><div class="detail-kicker">${esc(x.provider)}</div><h1>${esc(x.title)}</h1></div></div><div class="badge-line">${pill(x.type)}${pill(...availabilityLabels[a])}</div><p>${esc(x.benefit)}</p>${listingFacts(x)}</section>
     <div class="details-grid detail"><div class="stack"><section class="pane pane-pad"><div class="section-head"><h2>Eligibility check</h2>${pill(...matches[status])}</div><p class="hint">${statusText} ${link('profile','Edit profile','linkbtn')}</p>${checks.map(c=>`<div class="rule-row ${c.result}">${icon(({yes:'check',no:'close',unknown:'question'})[c.result])}<div class="rule-text">${esc(c.label)}${c.index==null?`<small>${esc(c.result==='unknown'?c.missing:c.result==='yes'?'Matches your profile':'Outside this rule')}</small>`:''}</div>${c.index!=null?`<select class="control" data-confirm="${x.id}" data-index="${c.index}" aria-label="${esc(c.label)}">${option('unknown','Unsure',c.result)}${option('yes','Yes',c.result)}${option('no','No',c.result)}</select>`:''}</div>`).join('')}</section>
     <section class="pane pane-pad"><h2>How to proceed</h2><ol class="step-list">${x.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></section><section class="pane pane-pad"><h2>Document checklist</h2><p class="hint">Mark what you have ready. Save or track this opportunity to see it in Documents.</p>${docRows([x])}</section></div>
-    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?'View official listing':a==='registration'?'Visit registration portal':'Visit official site'}${icon('external')}</a></div><div class="spaced hint">Source checked ${date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.source)}">Official source ${icon('external')}</a></section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
+    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?'View official listing':a==='registration'?'Visit registration portal':'Visit official site'}${icon('external')}</a></div><div class="spaced hint">Source checked ${date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.source)}">Official source ${icon('external')}</a>${x.additionalSource?`<div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.additionalSource.url)}">${esc(x.additionalSource.label)} ${icon('external')}</a></div>`:''}</section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
   }
   function render() {
     const {page,id}=currentRoute();
@@ -201,8 +215,8 @@
       case 'dismiss':dialog.close();break;
       case 'sample':{const f=document.querySelector('#profile-form');for(const [name,value] of Object.entries(sample))f.elements.namedItem(name).value=value;toast('Example filled. Save it to see matching results.');break;}
       case 'reset':displayDialog(`<h2>Clear this workspace?</h2><p>Your profile, saved opportunities, answers, document checks and application progress will be cleared from this browser.</p><div class="actions"><button class="btn" data-action="erase">Clear workspace</button><button class="subbtn" data-action="dismiss">Cancel</button></div>`);break;
-      case 'erase':Object.assign(state,{profile:{...blank},saved:[],ready:{},tracker:{},answers:{},changes:[]});Object.assign(filters,{query:'',match:'',availability:''});save();dialog.close();render();toast('Local workspace cleared.');break;
-      case 'clear':Object.assign(filters,{query:'',match:'',availability:''});render();document.querySelector('[data-filter=query]')?.focus();break;
+      case 'erase':Object.assign(state,{profile:{...blank},saved:[],ready:{},tracker:{},answers:{},changes:[]});Object.assign(filters, initialFilters);save();dialog.close();render();toast('Local workspace cleared.');break;
+      case 'clear':Object.assign(filters, initialFilters);render();document.querySelector('[data-filter=query]')?.focus();break;
     }
   });
   document.addEventListener('input',e=>{if(e.target.dataset.filter==='query'){filters.query=e.target.value;document.querySelector('#results').innerHTML=results();}});
@@ -231,7 +245,7 @@
         ['match','possible'].includes(info(x).status)
       ).map(x => x.id) : [];
     }
-    save();Object.assign(filters,{query:'',match:'',availability:''});location.hash='opportunities';toast('Profile saved. Your matches have been updated.');
+    save();Object.assign(filters, initialFilters);location.hash='opportunities';toast('Profile saved. Your matches have been updated.');
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobileOpen){mobileOpen=false;render();document.querySelector('.menu-btn').focus();}});
   dialog.addEventListener('click',e=>{if(e.target===dialog){const box=dialog.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();}});

@@ -15,3 +15,21 @@
   .hero-copy p{max-width:100%}
 }
 .update-note{margin:0 0 15px}.update-note a{text-decoration:underline}
+
+.listing-facts {
+  display: grid;
+  gap: 3px;
+  margin: 12px 0 16px;
+  font-size: .88rem;
+  line-height: 1.5;
+}
+.listing-facts dt {
+  font-weight: 650;
+  color: var(--ink);
+}
+.listing-facts dd {
+  margin: 0;
+  color: var(--mute);
+}
+.listing-facts dd + dt { margin-top: 5px; }
+.detail-top .listing-facts { max-width: 72ch; margin-bottom: 0; }
