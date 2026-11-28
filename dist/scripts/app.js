@@ -53,36 +53,37 @@
   const link = (path,label,cl='btn',image='') => `<a class="${cl}" href="#${path}">${image ? icon(image) : ''}${esc(label)}</a>`;
   const date = value => new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value));
   const nav = [
-    ['Explore',[['overview','Overview','overview'],['opportunities','Opportunities','compass'],['stages','Life stages','stages']]],
+    ['Explore',[['overview','Overview','overview'],['opportunities','Opportunities','compass'],['stages','Life stages','stages'],['sources','Source updates','clipboard']]],
     ['My workspace',[['profile','My profile','profile'],['saved','Saved','bookmark'],['documents','Documents','folder'],['applications','Applications','clipboard']]]
   ];
   const stages = [
     {id:'school',title:'School years',icon:'book',desc:'School scholarships, supplies and help staying in education.'},
     {id:'higher',title:'Higher education',icon:'school',desc:'Tuition support, student scholarships and study expenses.'},
-    {id:'first',title:'Diploma to first job',icon:'briefcase',desc:'Apprenticeships, job services and support when you start work.'},
+    {id:'first',title:'Starting work',icon:'briefcase',desc:'Apprenticeships, job services and support when you start work.'},
     {id:'working',title:'Working life',icon:'tools',desc:'Skills training, self-employment and support for workers.'},
     {id:'family',title:'Home & family',icon:'home',desc:'Housing, household support and benefits for families.'},
     {id:'later',title:'Later life',icon:'sun',desc:'Pensions, senior citizen services and care support.'}
   ];
   const meta = {
     overview:['Overview','Your opportunities and next steps, in one place.'],
-    opportunities:['Opportunities','Find jobs, apprenticeships and schemes for Uttar Pradesh diploma holders. Search by qualification, employer or location.'],
-    stages:['Life stages','Explore how your scheme guide can grow with you.'],
+    opportunities:['Opportunities','Search by qualification, provider or location, or choose a life stage.'],
+    stages:['Life stages','Choose a stage to see scholarships, benefits and opportunities.'],
+    sources:['Source updates','See which official directories supplied the latest listings and when they were checked.'],
     profile:['My profile','Your answers help check the rules for each opportunity.'],
     saved:['Saved opportunities','Opportunities you want to come back to.'],
     documents:['Document checklist','Keep track of what you have ready for your applications.'],
     applications:['My applications','Track your progress on this device as you apply on official websites.']
   };
-  const matches = {match:['Profile matches','good'],possible:['More details needed','review'],mismatch:['Criteria not met','neutral'],outside:['Outside pilot','neutral']};
-  const availabilityLabels = {open:['Open notice','good'],registration:['Portal registration','cool'],check:['Check conditions','review'],closed:['Closed','neutral']};
+  const matches = {match:['Profile matches','good'],possible:['More details needed','review'],mismatch:['Criteria not met','neutral'],review:['Check official rules','review']};
+  const availabilityLabels = {today:['Due today · check time','review'],upcoming:['Upcoming','cool'],open:['Open notice','good'],registration:['Portal registration','cool'],check:['Check conditions','review'],closed:['Closed','neutral']};
   const progress = ['Preparing','Submitted','Under review','Benefit received','Closed'];
   const profileOptions = {
     state:[['UP','Uttar Pradesh'],['other','Another state or union territory']],
-    education:[['diploma','Completed diploma'],['degree','Completed degree'],['school','School / Class 12'],['other','Another qualification']],
+    education:[['diploma','Completed diploma'],['degree','Completed degree'],['school','School education (up to Class 12)'],['none','No completed qualification'],['other','Another qualification']],
     branch:[['mechanical','Mechanical / Automobile'],['electrical','Electrical / Electrical & Electronics'],['electronics','Electronics / Telecom / Instrumentation'],['civil','Civil'],['computer','Computer / IT'],['other','Other / not applicable']],
     experience:[['none','No experience yet'],['under1','Less than one year'],['1to2','1 to under 2 years'],['2plus','2 years or more']],
     priorApprentice:[['no','No'],['yes','Yes']],
-    employment:[['seeking','Looking for my first job'],['employed','Employed'],['student','Studying']]
+    employment:[['seeking','Looking for my first job'],['employed','Employed'],['student','Studying'],['self','Self-employed'],['retired','Retired'],['other','Other']]
   };
   function save() {
     try {localStorage.setItem(key,JSON.stringify(state)); storeAvailable=true;} catch {storeAvailable=false;}
@@ -107,7 +108,7 @@
     document.title = `${title} · Yojana Path`;
     return `<div class="shell"><aside id="rail" class="rail ${mobileOpen?'mobile-open':''}"><a class="brand" href="#overview"><img src="images/mark.svg" alt="">Yojana Path</a><nav aria-label="Workspace">${navHtml(active)}</nav><a class="rail-foot" href="#profile"><span class="avatar">${icon('profile')}</span><span><strong>${profileLabel}</strong><small>On this device</small></span></a></aside>
     ${mobileOpen?'<button class="menu-scrim" data-action="menu" aria-label="Close navigation"></button>':''}
-    <div class="appcol"><header class="topbar"><div class="crumb">Workspace ${icon('chevron')} <strong>${esc(page==='opportunity'?'Opportunity details':meta[page][0])}</strong></div><a href="#overview" class="mobile-brand"><img src="images/mark.svg" alt="">Yojana Path</a><span class="toploc">${icon('location')} Uttar Pradesh pilot</span><button class="iconbtn menu-btn" data-action="menu" aria-label="${mobileOpen?'Close':'Open'} navigation" aria-expanded="${mobileOpen}" aria-controls="rail">${icon(mobileOpen?'close':'menu')}</button></header><main id="main" tabindex="-1">${inner}</main></div></div>`;
+    <div class="appcol"><header class="topbar"><div class="crumb">Workspace ${icon('chevron')} <strong>${esc(page==='opportunity'?'Opportunity details':meta[page][0])}</strong></div><a href="#overview" class="mobile-brand"><img src="images/mark.svg" alt="">Yojana Path</a><span class="toploc">${icon('location')} India · UP & national</span><button class="iconbtn menu-btn" data-action="menu" aria-label="${mobileOpen?'Close':'Open'} navigation" aria-expanded="${mobileOpen}" aria-controls="rail">${icon(mobileOpen?'close':'menu')}</button></header><main id="main" tabindex="-1">${inner}</main></div></div>`;
   }
   function intro(page,action='') {return `<div class="intro"><div><h1>${meta[page][0]}</h1><p>${meta[page][1]}</p></div>${action}</div>`;}
   function chosenItems() {return catalog.filter(x=>state.saved.includes(x.id)||state.tracker[x.id]);}
@@ -123,7 +124,7 @@
   }
   function mark(x){return box(({nats:'school',indianoil:'tools',rojgaar:'briefcase',ncs:'compass',pmvbry:'building','icts-civil-2026-09':'briefcase','iitk-technical-officer-2026-228':'briefcase','up-cm-yuva':'building'})[x.id],({orange:'peach',purple:'lilac'})[x.theme]||x.theme);}
   function sorted(items) {
-    const rank = x => ({match:0,possible:1,mismatch:3,outside:3})[info(x).status]+(availability(x)==='closed'?6:0);
+    const rank = x => ({match:0,possible:1,mismatch:4,review:2})[info(x).status]+(availability(x)==='closed'?6:0);
     return [...items].sort((a,b)=>rank(a)-rank(b) || (availability(b)==='open')-(availability(a)==='open'));
   }
   function listingFacts(x) {
@@ -135,18 +136,21 @@
   }
   function section(title,path,label){return `<div class="section-head"><h2>${title}</h2>${path?link(path,label,'linkbtn'):''}</div>`;}
   function metric(path,glyph,tone,count,title) {return `<a class="metric" href="#${path}">${box(glyph,tone)}<span><b>${count}</b><small>${title}</small></span></a>`;}
-  function stageLink(s) {return s.id==='first'?link('opportunities',s.title,'stage-link'):`<button class="stage-link" data-stage="${s.id}">${s.title}</button>`;}
+  function inStage(s) {return catalog.filter(x=>x.stages.includes(s.id) && !x.removed);}
+  function stageLink(s) {return link('opportunities/'+s.id,s.title,'stage-link');}
+  function selectedStage() {return stages.find(s=>s.id===currentRoute().id);}
   function overview() {
-    return intro('overview')+`<section class="journey"><img src="images/journey.png" alt="" class="journey-art"><div class="hero-copy"><span class="kicker">${icon('stages')} Active life stage</span><h2>Diploma to first job</h2><p>Explore jobs, apprenticeships and schemes for diploma holders in Uttar Pradesh.</p><div class="hero-actions">${link('opportunities','Explore opportunities','btn','compass')}${link('profile','Edit profile','linkbtn')}</div></div></section>
-    <div class="metrics">${metric('opportunities','compass','green',catalog.length,'Opportunities')}${metric('saved','bookmark','peach',state.saved.length,'Saved for later')}${metric('applications','clipboard','blue',Object.keys(state.tracker).length,'Applications tracked')}</div>
-    <div class="overview-grid"><section class="pane pane-pad">${section('Featured opportunities','opportunities','View all')}<div class="opp-list">${sorted(catalog).slice(0,3).map(x=>oppCard(x,true)).join('')}</div></section>
-    <section class="pane pane-pad">${section('Your life stages','stages','View all')}<ol class="path-list">${stages.map(s=>`<li><span class="stepdot ${s.id==='first'?'live':''}">${icon(s.icon)}</span>${stageLink(s)}<div class="stage-meta ${s.id==='first'?'live':''}">${s.id==='first'?'Active pilot':'Preview'}</div></li>`).join('')}</ol></section></div>`;
+    return intro('overview')+`<section class="journey"><img src="images/journey.png" alt="" class="journey-art"><div class="hero-copy"><span class="kicker">${icon('stages')} Scheme finder</span><h2>Opportunities for every life stage</h2><p>Find scholarships, jobs and benefits from national and Uttar Pradesh providers.</p><div class="hero-actions">${link('opportunities','Explore opportunities','btn','compass')}${link('profile','Edit profile','linkbtn')}</div></div></section>
+    <div class="metrics">${metric('opportunities','compass','green',catalog.filter(x=>!x.removed).length,'Opportunities')}${metric('saved','bookmark','peach',state.saved.length,'Saved for later')}${metric('applications','clipboard','blue',Object.keys(state.tracker).length,'Applications tracked')}</div>
+    <div class="overview-grid"><section class="pane pane-pad">${section('Featured opportunities','opportunities','View all')}<div class="opp-list">${sorted(catalog.filter(x=>!x.removed)).slice(0,3).map(x=>oppCard(x,true)).join('')}</div></section>
+    <section class="pane pane-pad">${section('Your life stages','stages','View all')}<ol class="path-list">${stages.map(s=>`<li><span class="stepdot live">${icon(s.icon)}</span>${stageLink(s)}<div class="stage-meta live">${inStage(s).length} listings</div></li>`).join('')}</ol></section></div>`;
   }
   function empty(glyph,title,desc,path='',label=''){return `<div class="empty">${box(glyph)}<h3>${esc(title)}</h3><p>${esc(desc)}</p>${path?link(path,label,'subbtn'):''}</div>`;}
   function option(value,label,selected){return `<option value="${esc(value)}" ${String(selected)===String(value)?'selected':''}>${esc(label)}</option>`;}
   function results() {
     const terms = filters.query.toLocaleLowerCase('en-IN').split(/\s+/).filter(Boolean);
     const items = sorted(catalog.filter(x => {
+      if (x.removed || (selectedStage() && !x.stages.includes(selectedStage().id))) return false;
       const searchable = [x.title, x.abbr, x.provider, x.type, x.summary, x.qualification, x.location].join(' ').toLocaleLowerCase('en-IN');
       return terms.every(term => searchable.includes(term)) && (!filters.type || x.type === filters.type)
         && (!filters.match || info(x).status === filters.match)
@@ -158,9 +162,21 @@
     const newlyRelevant = catalog.filter(x => state.changes.includes(x.id) && availability(x) !== 'closed');
     const update = newlyRelevant.length ? '<div class="notice update-note"><strong>New since your profile update</strong><p>' + newlyRelevant.map(x=>link('opportunity/'+x.id,x.title,'source-link')).join(' · ') + ' may now be relevant. Review the remaining conditions.</p></div>' : '';
     const types = [...new Set(catalog.map(x => x.type))].sort();
-    return intro('opportunities') + update +`<div class="pane filterbar"><label class="searchwrap">${icon('search')}<input class="control" data-filter="query" value="${esc(filters.query)}" type="search" placeholder="Qualification or location" aria-label="Search opportunities by keyword, qualification or location"></label><select class="control" data-filter="type" aria-label="Filter by opportunity type">${option('','All opportunity types',filters.type)}${types.map(t=>option(t,t,filters.type)).join('')}</select><select class="control" data-filter="match" aria-label="Filter by profile match">${option('','All profile matches',filters.match)}${Object.entries(matches).map(([v,[l]])=>option(v,l,filters.match)).join('')}</select><select class="control" data-filter="availability" aria-label="Filter by availability">${option('','All availability',filters.availability)}${Object.entries(availabilityLabels).map(([v,[l]])=>option(v,l,filters.availability)).join('')}</select></div><div id="results">${results()}</div>`;
+    return intro('opportunities') + update +`<div class="pane filterbar"><label class="searchwrap">${icon('search')}<input class="control" data-filter="query" value="${esc(filters.query)}" type="search" placeholder="Qualification or location" aria-label="Search opportunities by keyword, qualification or location"></label><select class="control" data-stage-picker aria-label="Filter by life stage">${option('','All life stages',selectedStage()?.id || '')}${stages.map(s=>option(s.id,s.title,selectedStage()?.id)).join('')}</select><select class="control" data-filter="type" aria-label="Filter by opportunity type">${option('','All opportunity types',filters.type)}${types.map(t=>option(t,t,filters.type)).join('')}</select><select class="control" data-filter="match" aria-label="Filter by profile match">${option('','All profile matches',filters.match)}${Object.entries(matches).map(([v,[l]])=>option(v,l,filters.match)).join('')}</select><select class="control" data-filter="availability" aria-label="Filter by availability">${option('','All availability',filters.availability)}${Object.entries(availabilityLabels).map(([v,[l]])=>option(v,l,filters.availability)).join('')}</select></div><div id="results">${results()}</div>`;
   }
-  function lifeStages() {return intro('stages')+`<div class="stage-grid">${stages.map(s=>{const live=s.id==='first',tag=live?'a':'button';return `<${tag} class="stage-tile ${live?'live':''}" ${live?'href="#opportunities"':`data-stage="${s.id}"`}><div class="tile-top">${box(s.icon,live?'green':'grey')}${pill(live?'Active pilot':'Preview',live?'good':'neutral')}</div><h3>${s.title}</h3><p>${s.desc}</p></${tag}>`;}).join('')}</div>`;}
+  function lifeStages() {
+    return intro('stages') + `<div class="stage-grid">${stages.map(s=>`<a class="stage-tile" href="#opportunities/${s.id}"><div class="tile-top">${box(s.icon)}${pill(inStage(s).length+' listings')}</div><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></a>`).join('')}</div>`;
+  }
+  function sources() {
+    const snapshot = window.SOURCE_UPDATES;
+    const pretty = t => t ? new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(t))+' IST' : 'No completed check';
+    const feeds = Object.entries(snapshot.feeds).map(([id,f])=>{
+      const fresh = f.status==='ok' && Date.now()-Date.parse(f.lastSuccess)<172800000;
+      return `<article class="pane pane-pad"><div class="section-head"><h2>${esc(f.label)}</h2>${pill(fresh?'Retrieved':'Check delayed',fresh?'good':'review')}</div><p>Last successful retrieval · ${esc(pretty(f.lastSuccess))}</p><p class="hint">${catalog.filter(x=>x.feed===id&&!x.removed).length} imported listings in this catalog</p><a class="source-link" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">Official directory ${icon('external')}</a></article>`;
+    });
+    const alerts = catalog.filter(x=>!x.discovered && window.yojanaSourceNote(x));
+    return intro('sources')+`<section class="pane pane-pad source-intro"><h2>Catalog refresh</h2><p>Scheduled every six hours. Last attempt · ${esc(pretty(snapshot.attempted))}.</p><p class="hint">Directory entries update automatically. Reviewed listings have profile rules. Changes to their official sources are flagged for review.</p></section><div class="stage-grid">${feeds.join('')}</div><section class="pane pane-pad source-intro"><h2>Reviewed listings needing a source check</h2>${alerts.length?`<ul>${alerts.map(x=>`<li>${link('opportunity/'+x.id,x.title,'source-link')} · ${esc(window.yojanaSourceNote(x))}</li>`).join('')}</ul>`:'<p>All monitored sources were reached on their latest check.</p>'}</section>`;
+  }
   const selectField=(name,label)=>{
     const choices = [...profileOptions[name]];
     if (name === 'experience' && state.profile.experience === '1plus') choices.push(['1plus', 'One year or more (previous answer)']);
@@ -168,7 +184,7 @@
   };
   const numberField=(name,label,max,step)=>`<label class="field">${label}<input name="${name}" class="control" type="number" inputmode="${step===1?'numeric':'decimal'}" min="0" max="${max}" step="${step}" placeholder="Optional" value="${esc(state.profile[name])}"></label>`;
   function profile() {
-    return intro('profile')+`<div class="details-grid"><form id="profile-form" class="pane pane-pad"><div class="form-head"><h2>Education & work</h2><p>Leave a field blank if you’re unsure.</p></div><div class="form-grid">${selectField('state','State of residence')}${numberField('age','Age in years',120,1)}${selectField('education','Highest completed qualification')}${selectField('branch','Diploma branch')}${numberField('marks','Aggregate diploma marks (%)',100,0.01)}${selectField('employment','Current work status')}${selectField('experience','Work experience after qualification')}${selectField('priorApprentice','Previous apprenticeship under the Apprentices Act')}</div><div class="actions"><button class="btn" type="submit">${icon('check')}Save & see matches</button><button type="button" class="linkbtn" data-action="sample">Fill example profile</button></div></form><aside class="pane pane-pad"><div class="form-head">${box('shield')}<h2 class="spaced">Your profile stays here</h2></div><p class="hint">Answers, saved schemes and checklist progress stay in this browser. You can track which documents you have without uploading them.</p><div class="actions"><button class="subbtn" data-action="reset">Clear local workspace</button></div></aside></div>`;
+    return intro('profile')+`<div class="details-grid"><form id="profile-form" class="pane pane-pad"><div class="form-head"><h2>About you</h2><p>Leave a field blank if you’re unsure.</p></div><div class="form-grid">${selectField('state','State of residence')}${numberField('age','Age in years',120,1)}${numberField('income','Annual family income (₹)',9999999999,1)}${selectField('education','Highest completed qualification')}${selectField('branch','Diploma branch')}${numberField('marks','Aggregate diploma marks (%)',100,0.01)}${selectField('employment','Current work status')}${selectField('experience','Work experience after qualification')}${selectField('priorApprentice','Previous apprenticeship under the Apprentices Act')}</div><div class="actions"><button class="btn" type="submit">${icon('check')}Save & see matches</button><button type="button" class="linkbtn" data-action="sample">Fill example profile</button></div></form><aside class="pane pane-pad"><div class="form-head">${box('shield')}<h2 class="spaced">Your profile stays here</h2></div><p class="hint">Answers, saved schemes and checklist progress stay in this browser. You can track which documents you have without uploading them.</p><div class="actions"><button class="subbtn" data-action="reset">Clear local workspace</button></div></aside></div>`;
   }
   function saved(){const items=catalog.filter(x=>state.saved.includes(x.id));return intro('saved')+(items.length?`<div class="browse-grid">${sorted(items).map(x=>oppCard(x)).join('')}</div>`:`<div class="pane">${empty('bookmark','No saved opportunities yet','Use the bookmark on an opportunity to keep it here.','opportunities','Explore opportunities')}</div>`);}
   function documents() {
@@ -181,16 +197,16 @@
   function detail(x) {
     if(!x) return empty('search','Opportunity unavailable','This link does not point to a catalog entry.','opportunities','Browse opportunities');
     const {status,checks}=info(x), a=availability(x),tracked=accountStatus(x.id);
-    const statusText=({possible:'Add missing profile details or answer the questions below.',match:'Your answers meet the checks shown here. The provider makes the final decision.',mismatch:'One or more answers fall outside the listed rules.',outside:'The enabled pilot covers Uttar Pradesh diploma holders. The official service may have wider coverage.'})[status];
-    return `<a class="back" href="#opportunities">${icon('back')} Opportunities</a><section class="pane detail-top"><div class="block-title">${mark(x)}<div><div class="detail-kicker">${esc(x.provider)}</div><h1>${esc(x.title)}</h1></div></div><div class="badge-line">${pill(x.type)}${pill(...availabilityLabels[a])}</div><p>${esc(x.benefit)}</p>${listingFacts(x)}</section>
+    const statusText=({possible:'Add missing profile details or answer the questions below.',match:'Your answers meet the checks shown here. The provider makes the final decision.',mismatch:'One or more answers fall outside the listed rules.',review:x.discovered?'Review the provider’s complete qualifications before applying.':'This listing needs a fresh source review. Confirm the rules directly with the provider.'})[status];
+    return `<a class="back" href="#opportunities">${icon('back')} Opportunities</a><section class="pane detail-top"><div class="block-title">${mark(x)}<div><div class="detail-kicker">${esc(x.provider)}</div><h1>${esc(x.title)}</h1></div></div><div class="badge-line">${pill(x.type)}${pill(...availabilityLabels[a])}</div><p>${esc(x.benefit)}</p>${listingFacts(x)}${window.yojanaSourceNote(x)?`<p class="notice">${esc(window.yojanaSourceNote(x))}</p>`:''}</section>
     <div class="details-grid detail"><div class="stack"><section class="pane pane-pad"><div class="section-head"><h2>Eligibility check</h2>${pill(...matches[status])}</div><p class="hint">${statusText} ${link('profile','Edit profile','linkbtn')}</p>${checks.map(c=>`<div class="rule-row ${c.result}">${icon(({yes:'check',no:'close',unknown:'question'})[c.result])}<div class="rule-text">${esc(c.label)}${c.index==null?`<small>${esc(c.result==='unknown'?c.missing:c.result==='yes'?'Matches your profile':'Outside this rule')}</small>`:''}</div>${c.index!=null?`<select class="control" data-confirm="${x.id}" data-index="${c.index}" aria-label="${esc(c.label)}">${option('unknown','Unsure',c.result)}${option('yes','Yes',c.result)}${option('no','No',c.result)}</select>`:''}</div>`).join('')}</section>
-    <section class="pane pane-pad"><h2>How to proceed</h2><ol class="step-list">${x.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></section><section class="pane pane-pad"><h2>Document checklist</h2><p class="hint">Mark what you have ready. Save or track this opportunity to see it in Documents.</p>${docRows([x])}</section></div>
-    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?'View official listing':a==='registration'?'Visit registration portal':'Visit official site'}${icon('external')}</a></div><div class="spaced hint">Source checked ${date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.source)}">Official source ${icon('external')}</a>${x.additionalSource?`<div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.additionalSource.url)}">${esc(x.additionalSource.label)} ${icon('external')}</a></div>`:''}</section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
+    <section class="pane pane-pad"><h2>How to proceed</h2><ol class="step-list">${x.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></section><section class="pane pane-pad"><h2>Document checklist</h2><p class="hint">${x.documents.length?'Mark what you have ready. Save or track this opportunity to see it in Documents.':'The provider lists the required documents in the official notice.'}</p>${docRows([x])}</section></div>
+    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?'View official listing':a==='registration'?'Visit registration portal':'Visit official site'}${icon('external')}</a></div><div class="spaced hint">${x.discovered?'Directory listing seen '+date(x.seen):'Rules reviewed '+date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.source)}">Official source ${icon('external')}</a>${x.additionalSource?`<div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.additionalSource.url)}">${esc(x.additionalSource.label)} ${icon('external')}</a></div>`:''}</section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
   }
   function render() {
     const {page,id}=currentRoute();
     const item=catalog.find(x=>x.id===id);
-    const pages={overview,opportunities,stages:lifeStages,profile,saved,documents,applications,opportunity:()=>detail(item)};
+    const pages={overview,opportunities,sources,stages:lifeStages,profile,saved,documents,applications,opportunity:()=>detail(item)};
     shell.innerHTML=layout(page,pages[page](),page==='opportunity'?(item?.title||'Opportunity'):meta[page][0]);
   }
   function displayDialog(content) {dialog.innerHTML=`<button class="iconbtn close" aria-label="Close dialog" data-action="dismiss">${icon('close')}</button>${content}`;dialog.showModal();}
@@ -209,19 +225,19 @@
     if(el.dataset.track){const id=el.dataset.track;state.tracker[id]='Preparing';save();redraw(`[data-progress="${id}"]`);toast('Application added to your tracker.');return;}
     if(el.dataset.remove){const id=el.dataset.remove;displayDialog(`<h2>Stop tracking this application?</h2><p>${esc(catalog.find(x=>x.id===id).title)}</p><div class="actions"><button class="btn" data-untrack="${id}">Stop tracking</button><button class="subbtn" data-action="dismiss">Keep tracking</button></div>`);return;}
     if(el.dataset.untrack){delete state.tracker[el.dataset.untrack];save();dialog.close();render();toast('Application removed from your tracker.');return;}
-    if(el.dataset.stage){const s=stages.find(s=>s.id===el.dataset.stage);displayDialog(`${box(s.icon,'grey')}<h2>${s.title}</h2><p>${s.desc}</p><div class="notice preview-top">This life stage is a preview. Scheme matching is available in the diploma-to-first-job pilot.</div><div class="actions"><a class="btn" href="#opportunities" data-action="dismiss">Explore active pilot</a></div>`);return;}
     switch(el.dataset.action){
       case 'menu':mobileOpen=!mobileOpen;render();document.querySelector('.menu-btn').focus();break;
       case 'dismiss':dialog.close();break;
       case 'sample':{const f=document.querySelector('#profile-form');for(const [name,value] of Object.entries(sample))f.elements.namedItem(name).value=value;toast('Example filled. Save it to see matching results.');break;}
       case 'reset':displayDialog(`<h2>Clear this workspace?</h2><p>Your profile, saved opportunities, answers, document checks and application progress will be cleared from this browser.</p><div class="actions"><button class="btn" data-action="erase">Clear workspace</button><button class="subbtn" data-action="dismiss">Cancel</button></div>`);break;
       case 'erase':Object.assign(state,{profile:{...blank},saved:[],ready:{},tracker:{},answers:{},changes:[]});Object.assign(filters, initialFilters);save();dialog.close();render();toast('Local workspace cleared.');break;
-      case 'clear':Object.assign(filters, initialFilters);render();document.querySelector('[data-filter=query]')?.focus();break;
+      case 'clear':Object.assign(filters, initialFilters);if (selectedStage()) location.hash='opportunities';render();document.querySelector('[data-filter=query]')?.focus();break;
     }
   });
   document.addEventListener('input',e=>{if(e.target.dataset.filter==='query'){filters.query=e.target.value;document.querySelector('#results').innerHTML=results();}});
   document.addEventListener('change',e=>{
     const el=e.target;
+    if(el.hasAttribute('data-stage-picker')) {location.hash=el.value?'opportunities/'+el.value:'opportunities';return;}
     if(el.dataset.filter&&el.dataset.filter!=='query'){filters[el.dataset.filter]=el.value;document.querySelector('#results').innerHTML=results();}
     if(el.dataset.doc){state.ready[el.dataset.doc]=el.checked;save();redraw(`[data-doc="${CSS.escape(el.dataset.doc)}"]`);toast(el.checked?'Marked ready.':'Marked as still needed.');}
     if(el.dataset.progress){state.tracker[el.dataset.progress]=el.value;save();toast('Progress updated.');}
@@ -231,7 +247,7 @@
     if(e.target.id!=='profile-form')return;e.preventDefault();
     const data=new FormData(e.target),next={...blank};
     for(const k of Object.keys(next))next[k]=data.get(k)||'';
-    for(const k of ['age','marks'])if(next[k]!=='')next[k]=Number(next[k]);
+    for(const k of ['age','marks','income'])if(next[k]!=='')next[k]=Number(next[k]);
     const changedFields = Object.keys(next).filter(field => next[field] !== state.profile[field]);
     if (changedFields.length) {
       const previousStatus = new Map(catalog.map(x => [x.id, info(x).status]));
@@ -241,7 +257,7 @@
       }
       state.profile = next;
       state.changes = hasPriorProfile ? catalog.filter(x =>
-        ['outside','mismatch'].includes(previousStatus.get(x.id)) &&
+        ['mismatch'].includes(previousStatus.get(x.id)) &&
         ['match','possible'].includes(info(x).status)
       ).map(x => x.id) : [];
     }
@@ -250,6 +266,6 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobileOpen){mobileOpen=false;render();document.querySelector('.menu-btn').focus();}});
   dialog.addEventListener('click',e=>{if(e.target===dialog){const box=dialog.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();}});
   document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector('#main').focus();});
-  window.addEventListener('hashchange',()=>{mobileOpen=false;if(dialog.open)dialog.close();render();window.scrollTo(0,0);document.querySelector('#main').focus({preventScroll:true});});
+  window.addEventListener('hashchange',event=>{if(currentRoute().page==='opportunities' && !(event.oldURL || '').includes('#opportunities')) Object.assign(filters,initialFilters);mobileOpen=false;if(dialog.open)dialog.close();render();window.scrollTo(0,0);document.querySelector('#main').focus({preventScroll:true});});
   render();
 })();

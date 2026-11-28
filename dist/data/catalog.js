@@ -1,6 +1,7 @@
 window.CATALOG = [
   {
     id: "nats",
+    stages: ["higher", "first"],
     title: "National Apprenticeship Training Scheme",
     provider: "Ministry of Education",
     type: "Apprenticeship",
@@ -35,6 +36,7 @@ window.CATALOG = [
   },
   {
     id: "indianoil",
+    stages: ["first"],
     title: "IndianOil Technician Apprenticeship",
     provider: "Indian Oil Corporation · Pipelines Division",
     type: "Apprenticeship",
@@ -81,6 +83,7 @@ window.CATALOG = [
   },
   {
     id: "rojgaar",
+    stages: ["first", "working"],
     title: "UP Rojgaar Sangam",
     provider: "Directorate of Training & Employment, Uttar Pradesh",
     type: "Employment service",
@@ -111,6 +114,7 @@ window.CATALOG = [
   },
   {
     id: "ncs",
+    stages: ["first", "working"],
     title: "National Career Service",
     provider: "Ministry of Labour & Employment",
     type: "Employment service",
@@ -141,6 +145,7 @@ window.CATALOG = [
   },
   {
     id: "pmvbry",
+    stages: ["first", "working"],
     title: "PM Viksit Bharat Rozgar Yojana",
     provider: "Employees’ Provident Fund Organisation",
     type: "First-job incentive",
@@ -176,6 +181,7 @@ window.CATALOG = [
   },
   {
     id: "icts-civil-2026-09",
+    stages: ["first", "working"],
     title: "Project Junior Engineer B (Civil)",
     provider: "ICTS · Tata Institute of Fundamental Research",
     type: "Salaried job",
@@ -220,6 +226,7 @@ window.CATALOG = [
   },
   {
     id: "iitk-technical-officer-2026-228",
+    stages: ["working"],
     title: "Project Technical Officer",
     provider: "Indian Institute of Technology Kanpur",
     type: "Salaried job",
@@ -249,6 +256,7 @@ window.CATALOG = [
   },
   {
     id: "up-cm-yuva",
+    stages: ["working", "first"],
     title: "Mukhyamantri Yuva Udyami Vikas Abhiyan",
     provider: "Government of Uttar Pradesh · MSME Department",
     type: "Self-employment scheme",

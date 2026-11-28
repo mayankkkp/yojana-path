@@ -1,60 +1,53 @@
 # Yojana Path
 
-Yojana Path helps people in India find government schemes and employment opportunities as their circumstances change. The active pilot follows diploma holders in Uttar Pradesh from graduation to their first job. Five other life stages, from school years to later life, are available to explore as previews.
+[Open Yojana Path](https://mayankkkp.github.io/yojana-path/) · [Browse by life stage](https://mayankkkp.github.io/yojana-path/#stages) · [See source updates](https://mayankkkp.github.io/yojana-path/#sources)
 
-**[Open the live app](https://mayankkkp.github.io/yojana-path/)**
+Find official scholarships, jobs, apprenticeships and benefits across six life stages. The catalog includes national programmes and opportunities from Uttar Pradesh providers. Each listing names its source, shows eligibility information and links to the official application route.
 
-## Try a profile change
+## Try it
 
-1. Open **My profile**, choose **Fill example profile**, then **Save & see matches**. The example represents a diploma holder in Uttar Pradesh looking for a first job.
-2. Open an opportunity to see which conditions the profile meets, which questions still need answers, and which documents to prepare. Each listing links to the official provider.
-3. Return to **My profile**, change **Current work status** to **Employed**, and save again. The **New since your profile update** section highlights the first-job incentive and links to its remaining eligibility checks.
+1. Open **Life stages** and choose **Higher education**. Open the PM-USP scholarship to see the income ceiling, Class 12 percentile rule, documents and notice.
+2. In **My profile**, enter an annual family income. Return to the scholarship and answer the remaining questions to see how your answers compare with the published rules.
+3. Bookmark a listing, tick a document and change its application status. Check **Saved**, **Documents** and **Applications** to see the changes.
+4. Open **Source updates** to see when the directories were last retrieved and which official pages need a fresh review.
 
-## What the pilot covers
+Profiles, answers, bookmarks and tracking stay in the current browser. Applications and document uploads take place on the provider’s site. This is an independent discovery project.
 
-| Opportunity | What you can explore |
+## Catalog and updates
+
+| Coverage | How it works |
 | --- | --- |
-| National Apprenticeship Training Scheme (NATS) | Registration for apprenticeship training after a diploma or degree |
-| IndianOil Technician Apprenticeship | A dated recruitment notice with trade-specific criteria and an application deadline |
-| [ICTS Project Junior Engineer B (Civil)](https://icts.res.in/opportunities/trainee-jeb-sab-2026-09) | A paid Bengaluru post with a civil diploma, marks and experience requirement. The listing links to the official deadline extension. |
-| [IIT Kanpur Project Technical Officer](https://www.iitk.ac.in/dord/project/scdt-pto-26-11-26.html) | A paid project post in Kanpur for an experienced engineering diploma holder or B.Sc. graduate |
-| UP Rojgaar Sangam | Jobseeker registration, district job fairs and career services |
-| National Career Service | Job search, counselling and employment events |
-| PM Viksit Bharat Rozgar Yojana | A first-job incentive for qualifying employees entering formal employment |
-| [UP Mukhyamantri Yuva Udyami Vikas Abhiyan](https://msme1connect.up.gov.in/scheme-list/mukhyamantri-yuva-udyami-vikas-abhiyan) | Phase-one business loan interest support for eligible adults starting a microenterprise in UP |
+| School, higher education, starting work, working life, home and family, later life | Each stage has reviewed listings with source links and profile checks. |
+| IIT Kanpur technical, scientific and administrative jobs | The updater reads recruitment tables, including identifiable extensions. Each imported record links to the individual notice and displays a short qualification excerpt when available. |
+| UP MSME schemes and services | The updater reads the public state directory and detail pages. Intake and remaining requirements are confirmed on the official page. |
+| Reviewed national and UP programmes | The updater checks source content for changes. A reviewer updates the eligibility rules before a flagged listing can show a profile match again. |
 
-Visitors can read qualifications and locations before creating a profile. On **Opportunities**, search for a discipline or city and combine the opportunity type, availability and profile filters. A salaried job leads to a specific employer notice. Employment services lead to portals that list their own vacancies.
+The [GitHub Pages workflow](.github/workflows/pages.yml) runs after a push to main, on manual dispatch and on a six-hour schedule at 05:47, 11:47, 17:47 and 23:47 IST, subject to GitHub runner availability. The workflow retrieves the data, runs tests, saves the snapshot and deploys the site. It uses GitHub's built-in workflow token. [Deployment history](https://github.com/mayankkkp/yojana-path/actions/workflows/pages.yml)
 
-Eligibility and availability are shown separately. A profile can meet the listed conditions even after an application window closes. Open the official notice to confirm the current rules and complete an application.
+A feed failure preserves its last records and successful check time. Entries that disappear from a successfully parsed directory remain addressable from saved links. Imported entries require confirmation with the provider. Dated notices use Indian Standard Time, and the final day prompts visitors to check the closing time when the source gives only a date. A source which has gone unchecked for over 48 hours is flagged.
 
-The app stores profile answers, bookmarks, document checklist ticks and manually entered application statuses in the current browser. Document files stay with the visitor. Use **My profile → Clear local workspace** to remove saved data.
+## Repository
 
-## Run locally
+| Path | Contents |
+| --- | --- |
+| `dist/index.html`, `dist/images/`, `dist/styles/` | Website, artwork and responsive layout |
+| `dist/data/catalog.js`, `dist/data/life-stages.js` | Reviewed listings and their published rules |
+| `dist/data/source-updates.js` | Latest saved directory records and monitoring results |
+| `dist/scripts/` | Browsing, matching, source status and local workspace |
+| `tools/refresh_sources.py` | Official directory readers and source monitoring |
+| `tools/check-app.cjs`, `tools/test_refresh_sources.py` | Catalog, route, eligibility and parser tests |
 
-Open [dist/index.html](dist/index.html) in a browser. The app uses plain HTML, CSS and JavaScript and has no build step. For a local HTTP preview with Python 3, run the following from the repository root.
+## Develop and maintain
+
+Open `dist/index.html` directly or serve the static files with `python -m http.server 8000 --directory dist`. For the updater, install Python 3.12+, Node.js and the workflow's pinned HTML parser.
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1 --directory dist
+python -m pip install lxml==6.1.1
+python -m unittest discover -s tools -p "test_*.py"
+python tools/refresh_sources.py
+node tools/check-app.cjs
 ```
 
-Then open [the local preview](http://127.0.0.1:8000/).
+For a flagged reviewed listing, compare the new official notice, correct the conditions, dates and documents, and set its `verified` date to the day of human review. Preserve the listing ID and the meaning of existing saved answers. Automated retrieval dates are separate from the editorial review date.
 
-## Repository layout
-
-```text
-.github/workflows/pages.yml   GitHub Pages deployment
-dist/
-  index.html                  App entry point
-  data/catalog.js             Listings, eligibility rules, documents and source links
-  scripts/app.js              Screens, navigation and browser storage
-  scripts/eligibility.js      Profile matching and application deadlines
-  styles/app.css              Layout, components and responsive styles
-  images/                     Brand mark and journey illustration
-README.md
-```
-
-## Update and publish
-
-The catalog is maintained manually from official notices. Edit [the catalog](dist/data/catalog.js) to add or revise a listing. Record the published qualifications, location, application route, source and verification date. Check for corrigenda and link the amendment when a deadline changes. Use the provider’s closing time in Indian Standard Time when published. A date without a time expires at the end of that day in India. Keep the listing ID stable so existing bookmarks and application records still point to it.
-
-Push changes to `main` to publish. The [Pages workflow](.github/workflows/pages.yml) deploys the contents of `dist/` at the live URL above. [View deployment runs](https://github.com/mayankkkp/yojana-path/actions/workflows/pages.yml).
+The sources cover a selection of Indian opportunities. Government approval of an application, real-time vacancy availability and coverage of every government scheme are outside the scope of the catalog.

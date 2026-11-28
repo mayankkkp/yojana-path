@@ -33,3 +33,11 @@
 }
 .listing-facts dd + dt { margin-top: 5px; }
 .detail-top .listing-facts { max-width: 72ch; margin-bottom: 0; }
+.source-intro { margin: 16px 0; }
+.source-intro li { margin-block: 8px; }
+.source-intro p, .stage-grid .pane p { margin-block: 8px; }
+.stage-tile:hover { background: #f6faf4; }
+@media(max-width:640px) {
+  .filterbar > select { flex: 1 1 45%; width: 100%; min-width: 0; }
+  .filterbar .searchwrap { flex: 1 1 100%; min-width: 0; }
+}
