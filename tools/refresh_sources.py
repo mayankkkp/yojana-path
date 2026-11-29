@@ -308,7 +308,10 @@ def refresh():
                    for url,(key,row) in indexed.items()}
         for future in concurrent.futures.as_completed(fetched):
             items[fetched[future]] = future.result()
-        watches = dict(pool.map(lambda c: watch(c,previous["checks"].get(c["id"],{})),cards))
+        guide_code = "global.window=global;require('./dist/data/scholarship-guides.js');console.log(JSON.stringify(window.SCHOLARSHIP_GUIDES))"
+        guides = json.loads(subprocess.check_output(["node","-e",guide_code],cwd=ROOT,encoding="utf-8"))
+        monitored = cards + [{"id": key, **guide, "source":guide["source"].replace(" ","%20")} for key,guide in guides.items()]
+        watches = dict(pool.map(lambda c: watch(c,previous["checks"].get(c["id"],{})),monitored))
     # Keep previously published entries addressable for bookmarks and application records.
     output = {"attempted": STAMP, "feeds": feeds, "checks": watches, "directoryDeadlines": directory_deadlines, "items": sorted(items.values(),key=lambda r:r["id"])}
     content = PREFIX + json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True) + ";\n"

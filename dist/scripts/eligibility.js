@@ -8,6 +8,7 @@
     if (rule.test === 'in') return rule.value.includes(answer) ? 'yes' : 'no';
     if (rule.test === 'min') return Number(answer) >= rule.value ? 'yes' : 'no';
     if (rule.test === 'max') return Number(answer) <= rule.value ? 'yes' : 'no';
+    if (rule.test === 'below') return Number(answer) < rule.value ? 'yes' : 'no';
     return 'unknown';
   }
   function evaluate(item, profile, confirmations) {

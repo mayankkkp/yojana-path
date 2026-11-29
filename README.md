@@ -6,6 +6,8 @@ Find official scholarships, jobs, apprenticeships and benefits across six life s
 
 ## Try it
 
+Use the हिन्दी / English button to switch application guidance. Ten additional NSP scholarships have scheme-specific eligibility questions and help for unsure answers. Saved listings show the next outstanding document and offer a calendar reminder for a confirmed upcoming deadline. Share listing sends the public title, deadline when published and a link. Report an issue prepares a public GitHub issue for the visitor to review and submit.
+
 1. Open **Life stages** and choose **Higher education**. Open the PM-USP scholarship to see the income ceiling, Class 12 percentile rule, documents and notice.
 2. In **My profile**, enter an annual family income. Return to the scholarship and answer the remaining questions to see how your answers compare with the published rules.
 3. Bookmark a listing, tick a document and change its application status. Check **Saved**, **Documents** and **Applications** to see the changes.

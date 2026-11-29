@@ -16,6 +16,7 @@
       return 'The latest official directory gives '+directoryDate+' as the deadline. This differs from the reviewed notice. Confirm the date with the provider.';
     }
     const check = snapshot.checks[item.id];
+    if (item.guide && (!check || check.status !== 'unchanged')) return 'The latest guideline check needs confirmation. Read the official rules.';
     if (check?.pendingReview || check?.status === 'changed') return 'The official source changed after editorial review. Check the latest notice for qualifications and deadlines.';
     if (check?.status === 'unavailable') return 'The latest automated check could not confirm the official source. The last reviewed details are shown.';
     if (!check?.lastSuccess || now - Date.parse(check.lastSuccess) > 2 * day) return 'The source has no recent automated check. Confirm the details with the provider.';
@@ -28,6 +29,7 @@
       return item.removed || feed?.status !== 'ok' || now - Date.parse(item.seen) > 2 * day;
     }
     const check = snapshot.checks[item.id];
+    if (item.guide && (!check || check.status !== 'unchanged' || item.removed || snapshot.feeds[item.feed]?.status !== 'ok')) return true;
     const last = Math.max(Date.parse(item.verified + 'T00:00:00+05:30'), Date.parse(check?.lastSuccess) || 0);
     const directoryDate = snapshot.directoryDeadlines?.[item.id];
     return !!(directoryDate && directoryDate !== item.closesOn) || !!check?.pendingReview || check?.status === 'changed' || now - last > 2 * day;
@@ -60,13 +62,29 @@
         intakeNote: 'The deadline comes from the institute’s vacancy directory. Check the notice for its closing time and any extension.'
       };
     }
-    window.CATALOG.push({
+    const item = {
       ...row, ...description, discovered: true,
       qualification: row.excerpt ? 'From the official rules · ' + row.excerpt : 'Read the full qualifications in the official guidelines.',
       intake: row.closesOn ? 'open' : 'check',
       apply: row.apply || row.source, verified: row.detailChecked?.slice(0,10) || row.seen.slice(0,10),
       documents: [], criteria: [], confirmations: [],
       steps: ['Open the official listing and read its complete qualifications and document requirements.', 'Use the application method and contact details specified by the provider.']
-    });
+    };
+    const guide = window.SCHOLARSHIP_GUIDES[row.id];
+    if (guide && encodeURI(guide.source) === encodeURI(row.source)) {
+      item.discovered = false;
+      item.guide = guide;
+      item.verified = guide.verified;
+      item.confirmations = guide.questions.map(q=>q[0]);
+      item.documents = guide.docs.map(d=>d[0]);
+      for (const [en,hi] of [...guide.questions,...guide.docs]) window.HINDI_COPY[en]=hi;
+      if (guide.limit) {
+        const amount = '₹'+guide.limit.toLocaleString('en-IN');
+        const label = 'Annual family income '+(guide.strict?'below ':'up to ')+amount;
+        window.HINDI_COPY[label]='वार्षिक पारिवारिक आय '+amount+(guide.strict?' से कम':' तक');
+        item.criteria.push({field:'income',test:guide.strict?'below':'max',value:guide.limit,label,missing:'Add annual family income.'});
+      }
+    }
+    window.CATALOG.push(item);
   }
 })();

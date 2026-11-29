@@ -15,7 +15,7 @@ const doc = {
   }
 };
 const legacy = {profile:{education:'diploma',state:'UP',experience:'1plus'},saved:['nats']};
-const env = {Intl,Date,setTimeout,clearTimeout,document:doc,location:{hash:'#stages'},
+const env = {Intl,Date,URLSearchParams,setTimeout,clearTimeout,document:doc,location:{hash:'#stages'},
   localStorage:{getItem(){return JSON.stringify(legacy);},setItem(){}},
   addEventListener(name,fn){events[name]=fn;}, scrollTo(){}};
 env.window=env;
@@ -75,3 +75,27 @@ for(const [time,expected] of [['2026-11-30T22:00:00','upcoming'],['2026-12-01T23
 }
 assert.equal(env.YP.availability({...job,closesAt:'2026-12-02T17:00:00+05:30'},Date.parse('2026-12-02T17:00:01+05:30')),'closed');
 console.log('Checked six stage routes, '+records.length+' listing pages, profile matching, filters, source status, bookmarks and IST deadlines.');
+const guided = records.filter(x=>x.guide);
+assert.equal(Object.keys(env.SCHOLARSHIP_GUIDES).length,10);
+for(const x of guided){
+  assert.ok(x.confirmations.length>=2 && x.documents.length>=2);
+  const old=snapshot.checks[x.id];
+  snapshot.checks[x.id]={lastSuccess:new Date().toISOString(),status:'unchanged'};
+  const answers=Object.fromEntries(x.confirmations.map((_,i)=>[i,'yes']));
+  assert.equal(env.YP.evaluate(x,{income:1},answers).status,'match');
+  if(x.guide.limit)assert.equal(env.YP.evaluate(x,{income:x.guide.limit},answers).status,x.guide.strict?'mismatch':'match');
+  snapshot.checks[x.id].status='changed';
+  assert.equal(env.YP.evaluate(x,{income:1},answers).status,'review');
+  snapshot.checks[x.id]=old;
+}
+const listing=records.find(x=>x.id==='pm-usp-csss-2026');
+const report=new URL(env.ListingTools.issueUrl(listing,'Deadline changed'));
+assert.equal(report.hostname,'github.com');
+assert.ok(report.searchParams.get('body').includes(env.ListingTools.publicUrl(listing.id)));
+const calendar=env.ListingTools.calendar(listing);
+assert.ok(calendar.includes('DTSTART;VALUE=DATE:20261130') && calendar.includes('DTEND;VALUE=DATE:20261201') && calendar.includes('BEGIN:VALARM'));
+assert.ok(route('#opportunity/'+listing.id).includes('How can I check?'));
+assert.ok(route('#saved').includes('Next document'));
+documentEvents.click({target:{closest(){return {dataset:{action:'language'}};}}});
+assert.ok(route('#opportunity/'+listing.id).includes('पात्रता जाँच'));
+console.log('Checked guided eligibility, income boundaries, Hindi, saved next actions, private-data-free report links and calendar events.');

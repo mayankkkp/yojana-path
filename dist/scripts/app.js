@@ -9,6 +9,7 @@
   let stored = {};
   try { stored = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { storeAvailable = false; }
   const state = {
+    language: stored.language==='hi'?'hi':'en',
     profile: {...blank, ...stored.profile},
     saved: Array.isArray(stored.saved) ? stored.saved.filter(id => catalog.some(x => x.id === id)) : [],
     ready: {...stored.ready}, tracker: {...stored.tracker}, answers: {...stored.answers}, changes: Array.isArray(stored.changes) ? stored.changes : []
@@ -48,9 +49,9 @@
   };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = name => `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24">${icons[name] || icons.compass}</svg>`;
-  const pill = (text, tone='neutral') => `<span class="flag ${tone}">${esc(text)}</span>`;
+  const pill = (text, tone='neutral') => `<span class="flag ${tone}">${esc(translated(text))}</span>`;
   const box = (name,tone='green') => `<span class="iconbox ${tone}">${icon(name)}</span>`;
-  const link = (path,label,cl='btn',image='') => `<a class="${cl}" href="#${path}">${image ? icon(image) : ''}${esc(label)}</a>`;
+  const link = (path,label,cl='btn',image='') => `<a class="${cl}" href="#${path}">${image ? icon(image) : ''}${esc(translated(label))}</a>`;
   const date = value => new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value));
   const nav = [
     ['Explore',[['overview','Overview','overview'],['opportunities','Opportunities','compass'],['stages','Life stages','stages'],['sources','Source updates','clipboard']]],
@@ -108,14 +109,36 @@
     document.title = `${title} · Yojana Path`;
     return `<div class="shell"><aside id="rail" class="rail ${mobileOpen?'mobile-open':''}"><a class="brand" href="#overview"><img src="images/mark.svg" alt="">Yojana Path</a><nav aria-label="Workspace">${navHtml(active)}</nav><a class="rail-foot" href="#profile"><span class="avatar">${icon('profile')}</span><span><strong>${profileLabel}</strong><small>On this device</small></span></a></aside>
     ${mobileOpen?'<button class="menu-scrim" data-action="menu" aria-label="Close navigation"></button>':''}
-    <div class="appcol"><header class="topbar"><div class="crumb">Workspace ${icon('chevron')} <strong>${esc(page==='opportunity'?'Opportunity details':meta[page][0])}</strong></div><a href="#overview" class="mobile-brand"><img src="images/mark.svg" alt="">Yojana Path</a><span class="toploc">${icon('location')} India · UP & national</span><button class="iconbtn menu-btn" data-action="menu" aria-label="${mobileOpen?'Close':'Open'} navigation" aria-expanded="${mobileOpen}" aria-controls="rail">${icon(mobileOpen?'close':'menu')}</button></header><main id="main" tabindex="-1">${inner}</main></div></div>`;
+    <div class="appcol"><header class="topbar"><div class="crumb">Workspace ${icon('chevron')} <strong>${esc(page==='opportunity'?'Opportunity details':meta[page][0])}</strong></div><a href="#overview" class="mobile-brand"><img src="images/mark.svg" alt="">Yojana Path</a><span class="toploc">${icon('location')} India · UP & national</span><button class="subbtn" data-action="language" aria-label="Switch application guidance language">${bi('हिन्दी','English')}</button><button class="iconbtn menu-btn" data-action="menu" aria-label="${mobileOpen?'Close':'Open'} navigation" aria-expanded="${mobileOpen}" aria-controls="rail">${icon(mobileOpen?'close':'menu')}</button></header><main id="main" tabindex="-1">${inner}</main></div></div>`;
   }
   function intro(page,action='') {return `<div class="intro"><div><h1>${meta[page][0]}</h1><p>${meta[page][1]}</p></div>${action}</div>`;}
   function chosenItems() {return catalog.filter(x=>state.saved.includes(x.id)||state.tracker[x.id]);}
+  const bi = (en,hi)=>state.language==='hi'?hi:en;
+  const translated = en=>state.language==='hi'?(window.HINDI_COPY[en] || en):en;
+  function canCalendar(x) {return x.closesOn && ['open','today','upcoming'].includes(availability(x));}
+  function savedActions(x) {
+    const todo=x.documents.find(d=>!state.ready[d]), a=availability(x), progress=state.tracker[x.id];
+    let next;
+    if(progress && progress!=='Preparing') next=bi('Application status · ','आवेदन की स्थिति · ')+progress;
+    else if(a==='closed') next=bi('Check the provider for the next application cycle.','आवेदन की अगली अवधि के लिए आधिकारिक सूचना देखें।');
+    else if(a==='check' && window.yojanaSourceNote(x)) next=bi('Confirm the latest notice with the provider.','आधिकारिक सूचना की पुष्टि करें।');
+    else if(todo) next=bi('Next document · ','अगला दस्तावेज़ · ')+translated(todo);
+    else next=x.documents.length?bi('Checklist ready. Review your application on the official site.','दस्तावेज़ तैयार हैं। आधिकारिक पोर्टल पर आवेदन जाँचें।'):bi('Check the official notice for required documents.','ज़रूरी दस्तावेज़ आधिकारिक सूचना में देखें।');
+    const today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+    const days=(Date.parse(x.closesOn)-Date.parse(today))/86400000;
+    const due=days===0?bi('Due today','आज अंतिम दिन'):days===1?bi('Due tomorrow','कल अंतिम दिन'):bi('Due in '+days+' days',days+' दिन शेष');
+    return `<div class="saved-next"><p>${esc(next)}</p>${canCalendar(x)?`<strong>${esc(due)}</strong> <button class="subbtn" data-calendar="${x.id}">${bi('Add to calendar','कैलेंडर में जोड़ें')}</button>`:''}</div>`;
+  }
+  function questionHelp(x,c){
+    if(c.result!=='unknown'||c.index==null) return '';
+    const q=x.guide?.questions[c.index];
+    const tip=q?bi(q[2],q[3]):x.id==='pm-usp-csss-2026' && c.index===0?bi('Ask your board or school for the 80th percentile cutoff for your stream and compare your Class 12 result.','अपने बोर्ड या स्कूल से अपनी स्ट्रीम का 80वाँ पर्सेंटाइल कटऑफ पूछें और अपना परिणाम मिलाएँ।'):bi('Check the official guidelines or ask the provider before answering.','उत्तर देने से पहले आधिकारिक दिशानिर्देश पढ़ें या संस्था से पूछें।');
+    return `<details><summary>${bi('How can I check?','कैसे जाँचें?')}</summary><small>${esc(tip)}</small></details>`;
+  }
   function docRows(items) {
     const docs = new Map();
     for(const x of items) for(const d of x.documents) {if(!docs.has(d)) docs.set(d,[]);docs.get(d).push(x.abbr);}
-    return [...docs].map(([d,ids])=>`<label class="doc-row ${state.ready[d]?'done':''}"><input type="checkbox" data-doc="${esc(d)}" ${state.ready[d]?'checked':''}><span><strong>${esc(d)}</strong><small>${esc(ids.join(' · '))}</small></span></label>`).join('');
+    return [...docs].map(([d,ids])=>`<label class="doc-row ${state.ready[d]?'done':''}"><input type="checkbox" data-doc="${esc(d)}" ${state.ready[d]?'checked':''}><span><strong>${esc(translated(d))}</strong><small>${esc(ids.join(' · '))}</small></span></label>`).join('');
   }
   function accountStatus(id) {return Object.prototype.hasOwnProperty.call(state.tracker,id) ? state.tracker[id] : '';}
   function bookmark(x) {
@@ -132,7 +155,7 @@
   }
   function oppCard(x,compact=false) {
     const a=availability(x), m=info(x).status;
-    return `<article class="opp-card">${mark(x)}<div class="tile-main"><div class="eyetext">${esc(x.type)}</div><h3><a href="#opportunity/${x.id}">${esc(x.title)}</a></h3>${compact?'':`<p>${esc(x.summary)}</p>${listingFacts(x)}`}<div class="tile-meta">${pill(...availabilityLabels[a])}${x.closesOn?`<span>${a==='closed'?'Closed':a==='check'?'Last listed deadline':'Closes'} ${date(x.closesOn)}</span>`:''}${compact?'':pill(...matches[m])}</div></div>${bookmark(x)}</article>`;
+    return `<article class="opp-card">${mark(x)}<div class="tile-main"><div class="eyetext">${esc(x.type)}</div><h3><a href="#opportunity/${x.id}">${esc(x.title)}</a></h3>${compact?'':`<p>${esc(x.summary)}</p>${listingFacts(x)}`}<div class="tile-meta">${pill(...availabilityLabels[a])}${x.closesOn?`<span>${a==='closed'?'Closed':a==='check'?'Last listed deadline':'Closes'} ${date(x.closesOn)}</span>`:''}${compact?'':pill(...matches[m])}</div>${currentRoute().page==='saved'?savedActions(x):''}</div>${bookmark(x)}</article>`;
   }
   function section(title,path,label){return `<div class="section-head"><h2>${title}</h2>${path?link(path,label,'linkbtn'):''}</div>`;}
   function metric(path,glyph,tone,count,title) {return `<a class="metric" href="#${path}">${box(glyph,tone)}<span><b>${count}</b><small>${title}</small></span></a>`;}
@@ -147,7 +170,7 @@
     <section class="pane pane-pad">${section('Your life stages','stages','View all')}<ol class="path-list">${stages.map(s=>`<li><span class="stepdot live">${icon(s.icon)}</span>${stageLink(s)}<div class="stage-meta live">${listingCount(s)}</div></li>`).join('')}</ol></section></div>`;
   }
   function empty(glyph,title,desc,path='',label=''){return `<div class="empty">${box(glyph)}<h3>${esc(title)}</h3><p>${esc(desc)}</p>${path?link(path,label,'subbtn'):''}</div>`;}
-  function option(value,label,selected){return `<option value="${esc(value)}" ${String(selected)===String(value)?'selected':''}>${esc(label)}</option>`;}
+  function option(value,label,selected){return `<option value="${esc(value)}" ${String(selected)===String(value)?'selected':''}>${esc(translated(label))}</option>`;}
   function results() {
     const terms = filters.query.toLocaleLowerCase('en-IN').split(/\s+/).filter(Boolean);
     const items = sorted(catalog.filter(x => {
@@ -181,11 +204,11 @@
   const selectField=(name,label)=>{
     const choices = [...profileOptions[name]];
     if (name === 'experience' && state.profile.experience === '1plus') choices.push(['1plus', 'One year or more (previous answer)']);
-    return `<label class="field">${esc(label)}<select class="control" name="${name}">${option('','Choose an answer',state.profile[name])}${choices.map(([v,t])=>option(v,t,state.profile[name])).join('')}</select></label>`;
+    return `<label class="field">${esc(translated(label))}<select class="control" name="${name}">${option('','Choose an answer',state.profile[name])}${choices.map(([v,t])=>option(v,t,state.profile[name])).join('')}</select></label>`;
   };
-  const numberField=(name,label,max,step)=>`<label class="field">${label}<input name="${name}" class="control" type="number" inputmode="${step===1?'numeric':'decimal'}" min="0" max="${max}" step="${step}" placeholder="Optional" value="${esc(state.profile[name])}"></label>`;
+  const numberField=(name,label,max,step)=>`<label class="field">${esc(translated(label))}<input name="${name}" class="control" type="number" inputmode="${step===1?'numeric':'decimal'}" min="0" max="${max}" step="${step}" placeholder="Optional" value="${esc(state.profile[name])}"></label>`;
   function profile() {
-    return intro('profile')+`<div class="details-grid"><form id="profile-form" class="pane pane-pad"><div class="form-head"><h2>About you</h2><p>Leave a field blank if you’re unsure.</p></div><div class="form-grid">${selectField('state','State of residence')}${numberField('age','Age in years',120,1)}${numberField('income','Annual family income (₹)',9999999999,1)}${selectField('education','Highest completed qualification')}${selectField('branch','Diploma branch')}${numberField('marks','Aggregate diploma marks (%)',100,0.01)}${selectField('employment','Current work status')}${selectField('experience','Work experience after qualification')}${selectField('priorApprentice','Previous apprenticeship under the Apprentices Act')}</div><div class="actions"><button class="btn" type="submit">${icon('check')}Save & see matches</button><button type="button" class="linkbtn" data-action="sample">Fill example profile</button></div></form><aside class="pane pane-pad"><div class="form-head">${box('shield')}<h2 class="spaced">Your profile stays here</h2></div><p class="hint">Answers, saved schemes and checklist progress stay in this browser. You can track which documents you have without uploading them.</p><div class="actions"><button class="subbtn" data-action="reset">Clear local workspace</button></div></aside></div>`;
+    return intro('profile')+`<div class="details-grid"><form id="profile-form" class="pane pane-pad"><div class="form-head"><h2>About you</h2><p>${bi('Leave a field blank if you’re unsure.','उत्तर मालूम न हो तो जगह खाली छोड़ दें।')}</p></div><div class="form-grid">${selectField('state','State of residence')}${numberField('age','Age in years',120,1)}${numberField('income','Annual family income (₹)',9999999999,1)}${selectField('education','Highest completed qualification')}${selectField('branch','Diploma branch')}${numberField('marks','Aggregate diploma marks (%)',100,0.01)}${selectField('employment','Current work status')}${selectField('experience','Work experience after qualification')}${selectField('priorApprentice','Previous apprenticeship under the Apprentices Act')}</div><div class="actions"><button class="btn" type="submit">${icon('check')}${bi('Save & see matches','सहेजें और पात्रता देखें')}</button><button type="button" class="linkbtn" data-action="sample">Fill example profile</button></div></form><aside class="pane pane-pad"><div class="form-head">${box('shield')}<h2 class="spaced">Your profile stays here</h2></div><p class="hint">Answers, saved schemes and checklist progress stay in this browser. You can track which documents you have without uploading them.</p><div class="actions"><button class="subbtn" data-action="reset">Clear local workspace</button></div></aside></div>`;
   }
   function saved(){const items=catalog.filter(x=>state.saved.includes(x.id));return intro('saved')+(items.length?`<div class="browse-grid">${sorted(items).map(x=>oppCard(x)).join('')}</div>`:`<div class="pane">${empty('bookmark','No saved opportunities yet','Use the bookmark on an opportunity to keep it here.','opportunities','Explore opportunities')}</div>`);}
   function documents() {
@@ -200,9 +223,9 @@
     const {status,checks}=info(x), a=availability(x),tracked=accountStatus(x.id);
     const statusText=({possible:'Add missing profile details or answer the questions below.',match:'Your answers meet the checks shown here. The provider makes the final decision.',mismatch:'One or more answers fall outside the listed rules.',review:x.discovered?'Review the provider’s complete qualifications before applying.':'This listing needs a fresh source review. Confirm the rules directly with the provider.'})[status];
     return `<a class="back" href="#opportunities">${icon('back')} Opportunities</a><section class="pane detail-top"><div class="block-title">${mark(x)}<div><div class="detail-kicker">${esc(x.provider)}</div><h1>${esc(x.title)}</h1></div></div><div class="badge-line">${pill(x.type)}${pill(...availabilityLabels[a])}</div><p>${esc(x.benefit)}</p>${listingFacts(x)}${window.yojanaSourceNote(x)?`<p class="notice">${esc(window.yojanaSourceNote(x))}</p>`:''}</section>
-    <div class="details-grid detail"><div class="stack"><section class="pane pane-pad"><div class="section-head"><h2>Eligibility check</h2>${pill(...matches[status])}</div><p class="hint">${statusText} ${link('profile','Edit profile','linkbtn')}</p>${checks.map(c=>`<div class="rule-row ${c.result}">${icon(({yes:'check',no:'close',unknown:'question'})[c.result])}<div class="rule-text">${esc(c.label)}${c.index==null?`<small>${esc(c.result==='unknown'?c.missing:c.result==='yes'?'Matches your profile':'Outside this rule')}</small>`:''}</div>${c.index!=null?`<select class="control" data-confirm="${x.id}" data-index="${c.index}" aria-label="${esc(c.label)}">${option('unknown','Unsure',c.result)}${option('yes','Yes',c.result)}${option('no','No',c.result)}</select>`:''}</div>`).join('')}</section>
-    <section class="pane pane-pad"><h2>How to proceed</h2><ol class="step-list">${x.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></section><section class="pane pane-pad"><h2>Document checklist</h2><p class="hint">${x.documents.length?'Mark what you have ready. Save or track this opportunity to see it in Documents.':'The provider lists the required documents in the official notice.'}</p>${docRows([x])}</section></div>
-    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?'View official listing':a==='registration'?'Visit registration portal':'Visit official site'}${icon('external')}</a></div><div class="spaced hint">${x.discovered?'Directory listing seen '+date(x.seen):'Rules reviewed '+date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.source)}">Official source ${icon('external')}</a>${x.additionalSource?`<div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.additionalSource.url)}">${esc(x.additionalSource.label)} ${icon('external')}</a></div>`:''}</section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
+    <div class="details-grid detail"><div class="stack"><section class="pane pane-pad"><div class="section-head"><h2>${bi('Eligibility check','पात्रता जाँच')}</h2>${pill(...matches[status])}</div><p class="hint">${esc(translated(statusText))} ${link('profile','Edit profile','linkbtn')}</p>${checks.map(c=>`<div class="rule-row ${c.result}">${icon(({yes:'check',no:'close',unknown:'question'})[c.result])}<div class="rule-text">${esc(translated(c.label))}${c.index==null?`<small>${esc(c.result==='unknown'?translated(c.missing):c.result==='yes'?bi('Matches your profile','प्रोफ़ाइल से मेल खाता है'):bi('Outside this rule','शर्त पूरी नहीं होती'))}</small>`:''}${questionHelp(x,c)}</div>${c.index!=null?`<select class="control" data-confirm="${x.id}" data-index="${c.index}" aria-label="${esc(translated(c.label))}">${option('unknown',bi('I don’t know','पता नहीं'),c.result)}${option('yes',bi('Yes','हाँ'),c.result)}${option('no',bi('No','नहीं'),c.result)}</select>`:''}</div>`).join('')}</section>
+    <section class="pane pane-pad"><h2>${bi('How to proceed','आवेदन कैसे करें')}</h2><ol class="step-list">${x.steps.map(s=>`<li>${esc(translated(s))}</li>`).join('')}</ol></section><section class="pane pane-pad"><h2>${bi('Document checklist','दस्तावेज़ सूची')}</h2><p class="hint">${x.documents.length?'Mark what you have ready. Save or track this opportunity to see it in Documents.':'The provider lists the required documents in the official notice.'}</p>${docRows([x])}</section></div>
+    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?bi('View official listing','आधिकारिक सूचना देखें'):a==='registration'?bi('Visit registration portal','पंजीकरण पोर्टल खोलें'):bi('Visit official site','आधिकारिक पोर्टल खोलें')}${icon('external')}</a></div><div class="spaced hint">${x.discovered?'Directory listing seen '+date(x.seen):'Rules reviewed '+date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.source)}">${bi('Official source','आधिकारिक नियम')} ${icon('external')}</a>${x.additionalSource?`<div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.additionalSource.url)}">${esc(x.additionalSource.label)} ${icon('external')}</a></div>`:''}<div class="actions"><button class="subbtn" data-share="${x.id}">${bi('Share listing','लिंक साझा करें')}</button><button class="linkbtn" data-report="${x.id}">${bi('Report an issue','समस्या बताएँ')}</button></div></section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
   }
   function render() {
     const {page,id}=currentRoute();
@@ -218,9 +241,30 @@
     if(next) next.focus({preventScroll:true});
     window.scrollTo(0,y);
   }
-  document.addEventListener('click',event=>{
+  document.addEventListener('click',async event=>{
     const el=event.target.closest('button,a');
     if(!el)return;
+    const tools=window.ListingTools;
+    if(el.dataset.action==='language'){state.language=state.language==='hi'?'en':'hi';save();render();return;}
+    const actionId=el.dataset.share||el.dataset.report||el.dataset.calendar;
+    if(actionId){
+      const item=catalog.find(x=>x.id===actionId);
+      if(!item)return;
+      if(el.dataset.calendar && canCalendar(item)){
+        const url=URL.createObjectURL(new Blob([tools.calendar(item)],{type:'text/calendar;charset=utf-8'}));
+        const a=document.createElement('a');a.href=url;a.download=item.id+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);return;
+      }
+      if(el.dataset.report){
+        const labels=['अंतिम तिथि बदली','आवेदन लिंक काम नहीं करता','योग्यता स्पष्ट नहीं','अन्य त्रुटि'];
+        displayDialog(`<h2>${bi('Report an issue','समस्या बताएँ')}</h2><p>${bi('Choose a problem to draft a public GitHub issue. Sign in there to submit. Include only public listing information.','सार्वजनिक GitHub रिपोर्ट का मसौदा खोलने के लिए समस्या चुनें। जमा करने के लिए वहाँ साइन इन करें। केवल सार्वजनिक जानकारी लिखें।')}</p><div class="stack">${tools.issueTypes.map((type,i)=>`<a class="subbtn" target="_blank" rel="noopener noreferrer" href="${esc(tools.issueUrl(item,type))}">${esc(bi(type,labels[i]))}</a>`).join('')}</div>`);return;
+      }
+      if(el.dataset.share){
+        const url=tools.publicUrl(actionId),text=item.title+(item.closesOn?' · '+bi('Published deadline','प्रकाशित अंतिम तिथि')+' '+date(item.closesOn):'');
+        try{if(navigator.share){await navigator.share({title:item.title,text,url});return;}}catch(e){if(e.name==='AbortError')return;}
+        const message=text+'\n'+url;
+        try{await navigator.clipboard.writeText(message);toast(bi('Listing copied.','लिंक कॉपी हुआ।'));}catch{displayDialog(`<h2>${bi('Share listing','लिंक साझा करें')}</h2><textarea class="control" readonly aria-label="Public listing link">${esc(message)}</textarea>`);}return;
+      }
+    }
     if(el.matches('a[href^="#"]')&&mobileOpen){mobileOpen=false; if(el.hash===location.hash)render();}
     if(el.dataset.bookmark){const id=el.dataset.bookmark,was=state.saved.includes(id);state.saved=was?state.saved.filter(v=>v!==id):[...state.saved,id];save();redraw(`[data-bookmark="${id}"]`);toast(was?'Removed from saved opportunities.':'Opportunity saved.');return;}
     if(el.dataset.track){const id=el.dataset.track;state.tracker[id]='Preparing';save();redraw(`[data-progress="${id}"]`);toast('Application added to your tracker.');return;}
