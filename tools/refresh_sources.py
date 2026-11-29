@@ -32,6 +32,8 @@ DIRECTORIES = {
     "iitk-administrative": ("IIT Kanpur · administrative jobs", BASE + "administrative-staff"),
     "up-msme": ("UP MSME · state schemes", "https://msme1connect.up.gov.in/scheme/up-scheme"),
     "nsp": ("National Scholarship Portal · scholarships", "https://scholarships.gov.in/All-Scholarships"),
+    "upsc": ("UPSC · recruitment advertisements", "https://cms.upsc.gov.in/advertisements/"),
+    "icts": ("ICTS–TIFR · staff recruitment", "https://applications.icts.res.in/staff/"),
 }
 DATE_RE = re.compile(r"\b(?:\d{1,2}(?:st|nd|rd|th)?[\s,\-]+[A-Za-z]{3,9}\.?[\s,\-]+\d{4}|[A-Za-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?[\s,]+\d{4})\b", re.I)
 
@@ -125,10 +127,63 @@ def nsp_rows(base, doc):
     return records
 
 
+def upsc_rows(base, doc):
+    # The rendered table supplies the notice number; the server embeds the PDF paths in its page data.
+    scripts = "\n".join(doc.xpath("//script/text()")).replace('\\"', '"')
+    files = {}
+    for raw in re.findall(r'"pdf(?:English|Hindi)Url"\s*:\s*"(https://[^"]+)"', scripts):
+        parsed = urlsplit(raw)
+        if parsed.hostname in ("www.upsc.gov.in", "cms.upsc.gov.in") and parsed.path.startswith("/uploads/") and parsed.path.lower().endswith(".pdf"):
+            files[parsed.path.rsplit("/",1)[-1]] = urljoin(base, parsed.path)
+    records = {}
+    for tr in doc.xpath("//table[.//th[normalize-space()='Advertisement Number']]//tr[td]"):
+        cells = tr.xpath("./td")
+        if len(cells) < 5:
+            continue
+        match = re.fullmatch(r"Advertisement No\.\s*-\s*(\d+)\s*-\s*(\d{4})", words(cells[0]), re.I)
+        filename = cells[-1].xpath("string(.//button/@title)")
+        if not match or filename not in files:
+            raise ValueError("unrecognised UPSC advertisement")
+        number = "/".join(match.groups())
+        record = {"title": "UPSC recruitment advertisement " + number, "source": files[filename],
+                  "stages": ["first","working"], "apply": base}
+        hindi_name = re.sub(r"(?i)-engl?-", "-Hindi-", filename)
+        if hindi_name != filename and hindi_name in files:
+            record["hindiSource"] = files[hindi_name]
+        records["upsc:" + number] = record
+    if not records:
+        raise ValueError("no recognised UPSC advertisements")
+    return records
+
+
+def icts_rows(base, doc):
+    records = {}
+    for tr in doc.xpath("//table[.//th[normalize-space()='Job Title']]//tr[td]"):
+        cells = tr.xpath("./td")
+        if len(cells) != 10:
+            raise ValueError("ICTS staff table changed")
+        notice, title, education, marks, experience = [words(cell) for cell in cells[:5]]
+        source = allowed_link("https://icts.res.in", cells[8].xpath("string(.//a/@href)"), "/opportunities/")
+        apply = allowed_link(base, cells[9].xpath("string(.//a/@href)"), "/staff/node/add/application/")
+        if not source or not apply or not title or not notice:
+            raise ValueError("incomplete ICTS staff row")
+        end = datetime.strptime(words(cells[7]), "%d/%m/%Y").date()
+        records["icts:"+notice+":"+title.casefold()] = {
+            "title": title, "source": source, "apply": apply, "closesOn": end.isoformat(), "stages": ["first","working"],
+            "education": education, "minimumMarks": marks, "experience": experience}
+    if not records:
+        raise ValueError("no recognised ICTS staff notices")
+    return records
+
+
 def index_rows(key, base, doc):
     rows = {}
     if key == "nsp":
         return nsp_rows(base, doc)
+    if key == "upsc":
+        return upsc_rows(base, doc)
+    if key == "icts":
+        return icts_rows(base, doc)
     if key == "up-msme":
         for a in doc.xpath("//a[@href]"):
             url = allowed_link(base, a.get("href"), "/scheme-list/")
@@ -216,7 +271,16 @@ def make_item(key, url, row, old, shared_guide=False):
             return {**item, "excerpt": "", "detailChecked": None}
     try:
         content = get(source)
-        item["excerpt"] = scholarship_excerpt(content) if key == "nsp" else excerpt(key, page(content))
+        if key == "upsc":
+            if not content.lstrip().startswith(b"%PDF-"):
+                raise ValueError("UPSC notice is not a PDF")
+            item["excerpt"] = ""
+        elif key == "icts":
+            # Several posts can share a single detail notice; use only this post's directory row.
+            page(content)
+            item["excerpt"] = ""
+        else:
+            item["excerpt"] = scholarship_excerpt(content) if key == "nsp" else excerpt(key, page(content))
         item["detailChecked"] = STAMP
     except Exception:
         item.update(excerpt=old.get("excerpt", ""), detailChecked=old.get("detailChecked"), stale=True)
@@ -293,6 +357,8 @@ def refresh():
                         item["removed"] = True
                 for link, row in rows.items():
                     reviewed = known.get(row.get("source",link))
+                    if reviewed and key == "icts" and reviewed["title"].casefold() != row["title"].casefold():
+                        reviewed = None
                     if reviewed and key == "nsp" and row["opensOn"][:4] != str(reviewed.get("closesOn",""))[:4]:
                         reviewed = None
                     if reviewed and row.get("closesOn"):

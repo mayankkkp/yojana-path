@@ -46,6 +46,16 @@
         intakeNote: 'The date shown is the NSP student application deadline. Check announcements for separate fresh or renewal instructions.',
         additionalSource: {label:'NSP student application calendar', url:row.apply}
       };
+    } else if (row.feed === 'upsc' || row.feed === 'icts') {
+      const upsc = row.feed === 'upsc';
+      description = {
+        provider: upsc ? 'Union Public Service Commission' : 'International Centre for Theoretical Sciences',
+        abbr: upsc ? 'UPSC' : 'ICTS', type: 'Recruitment notice', theme: 'blue',
+        summary: upsc ? 'Official recruitment advertisement. Check each post separately.' : 'Staff recruitment at the Bengaluru campus.',
+        location: upsc ? 'India · see the posting in the advertisement' : 'Bengaluru, Karnataka',
+        benefit: 'Read the official advertisement for pay, contract terms and selection details.',
+        intakeNote: upsc ? 'The index lists the advertisement. Check the PDF for each post and deadline.' : 'The application deadline comes from the official staff recruitment table.'
+      };
     } else if (row.feed === 'up-msme') {
       description = {
         provider: 'Government of Uttar Pradesh · MSME Department', abbr: 'UP MSME', type: 'State scheme or service', theme: 'green',
@@ -64,7 +74,7 @@
     }
     const item = {
       ...row, ...description, discovered: true,
-      qualification: row.excerpt ? 'From the official rules · ' + row.excerpt : 'Read the full qualifications in the official guidelines.',
+      qualification: row.feed === 'icts' && row.education ? [row.education, row.minimumMarks && 'Minimum marks: '+row.minimumMarks, row.experience && 'Experience: '+row.experience].filter(Boolean).join(' · ') : row.excerpt ? 'From the official rules · ' + row.excerpt : 'Read the full qualifications in the official guidelines.',
       intake: row.closesOn ? 'open' : 'check',
       apply: row.apply || row.source, verified: row.detailChecked?.slice(0,10) || row.seen.slice(0,10),
       documents: [], criteria: [], confirmations: [],

@@ -52,7 +52,7 @@
   const pill = (text, tone='neutral') => `<span class="flag ${tone}">${esc(translated(text))}</span>`;
   const box = (name,tone='green') => `<span class="iconbox ${tone}">${icon(name)}</span>`;
   const link = (path,label,cl='btn',image='') => `<a class="${cl}" href="#${path}">${image ? icon(image) : ''}${esc(translated(label))}</a>`;
-  const date = value => new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value));
+  const date = value => new Intl.DateTimeFormat(state.language==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value));
   const nav = [
     ['Explore',[['overview','Overview','overview'],['opportunities','Opportunities','compass'],['stages','Life stages','stages'],['sources','Source updates','clipboard']]],
     ['My workspace',[['profile','My profile','profile'],['saved','Saved','bookmark'],['documents','Documents','folder'],['applications','Applications','clipboard']]]
@@ -91,7 +91,7 @@
   }
   function toast(message) {
     clearTimeout(toastTimer);
-    document.querySelector('#toast').textContent = message + (!storeAvailable ? ' Storage is unavailable. Changes last for this visit.' : '');
+    document.querySelector('#toast').textContent = translated(message) + (!storeAvailable ? ' '+translated('Storage is unavailable. Changes last for this visit.') : '');
     toastTimer = setTimeout(()=>document.querySelector('#toast').textContent='',3200);
   }
   function info(x) {return evaluate(x,state.profile,state.answers[x.id]);}
@@ -106,7 +106,7 @@
     const active = page==='opportunity' ? 'opportunities' : page;
     const localProfile = Object.values(state.profile).some(x=>x !== '');
     const profileLabel = localProfile ? 'My local profile' : 'Guest profile';
-    document.title = `${title} · Yojana Path`;
+    document.title = `${translated(title)} · ${translated('Yojana Path')}`;
     return `<div class="shell"><aside id="rail" class="rail ${mobileOpen?'mobile-open':''}"><a class="brand" href="#overview"><img src="images/mark.svg" alt="">Yojana Path</a><nav aria-label="Workspace">${navHtml(active)}</nav><a class="rail-foot" href="#profile"><span class="avatar">${icon('profile')}</span><span><strong>${profileLabel}</strong><small>On this device</small></span></a></aside>
     ${mobileOpen?'<button class="menu-scrim" data-action="menu" aria-label="Close navigation"></button>':''}
     <div class="appcol"><header class="topbar"><div class="crumb">Workspace ${icon('chevron')} <strong>${esc(page==='opportunity'?'Opportunity details':meta[page][0])}</strong></div><a href="#overview" class="mobile-brand"><img src="images/mark.svg" alt="">Yojana Path</a><span class="toploc">${icon('location')} India · UP & national</span><button class="subbtn" data-action="language" aria-label="Switch application guidance language">${bi('हिन्दी','English')}</button><button class="iconbtn menu-btn" data-action="menu" aria-label="${mobileOpen?'Close':'Open'} navigation" aria-expanded="${mobileOpen}" aria-controls="rail">${icon(mobileOpen?'close':'menu')}</button></header><main id="main" tabindex="-1">${inner}</main></div></div>`;
@@ -114,7 +114,8 @@
   function intro(page,action='') {return `<div class="intro"><div><h1>${meta[page][0]}</h1><p>${meta[page][1]}</p></div>${action}</div>`;}
   function chosenItems() {return catalog.filter(x=>state.saved.includes(x.id)||state.tracker[x.id]);}
   const bi = (en,hi)=>state.language==='hi'?hi:en;
-  const translated = en=>state.language==='hi'?(window.HINDI_COPY[en] || en):en;
+  const translated = value=>state.language==='hi'?window.YPHindi.text(value):value;
+  function paint(root,html){root.innerHTML=html;if(state.language==='hi')window.YPHindi.localize(root);}
   function canCalendar(x) {return x.closesOn && ['open','today','upcoming'].includes(availability(x));}
   function savedActions(x) {
     const todo=x.documents.find(d=>!state.ready[d]), a=availability(x), progress=state.tracker[x.id];
@@ -143,7 +144,7 @@
   function accountStatus(id) {return Object.prototype.hasOwnProperty.call(state.tracker,id) ? state.tracker[id] : '';}
   function bookmark(x) {
     const selected = state.saved.includes(x.id);
-    return `<button type="button" class="iconbtn ${selected?'selected':''}" data-bookmark="${x.id}" aria-label="${selected?'Unsave':'Save'} ${esc(x.title)}" aria-pressed="${selected}" title="${selected?'Remove from saved':'Save opportunity'}">${icon('bookmark')}</button>`;
+    return `<button type="button" class="iconbtn ${selected?'selected':''}" data-bookmark="${x.id}" aria-label="${selected?'Unsave':'Save'} ${esc(translated(x.title))}" aria-pressed="${selected}" title="${selected?'Remove from saved':'Save opportunity'}">${icon('bookmark')}</button>`;
   }
   function mark(x){return box(({nats:'school',indianoil:'tools',rojgaar:'briefcase',ncs:'compass',pmvbry:'building','icts-civil-2026-09':'briefcase','iitk-technical-officer-2026-228':'briefcase','up-cm-yuva':'building'})[x.id],({orange:'peach',purple:'lilac'})[x.theme]||x.theme);}
   function sorted(items) {
@@ -151,7 +152,8 @@
     return [...items].sort((a,b)=>rank(a)-rank(b) || (availability(b)==='open')-(availability(a)==='open'));
   }
   function listingFacts(x) {
-    return `<dl class="listing-facts"><dt>Qualifications</dt><dd>${esc(x.qualification)}</dd><dt>Location</dt><dd>${esc(x.location)}</dd></dl>`;
+    const autoHindi=state.language==='hi' && Object.values(x).some(v=>typeof v==='string' && Object.hasOwn(window.AUTO_HI,v));
+    return `${autoHindi?'<p class="hint">सूचना का कुछ पाठ मशीन से अनूदित है। विवरण की पुष्टि आधिकारिक सूचना से करें।</p>':''}<dl class="listing-facts"><dt>Qualifications</dt><dd>${esc(x.qualification)}</dd><dt>Location</dt><dd>${esc(x.location)}</dd></dl>`;
   }
   function oppCard(x,compact=false) {
     const a=availability(x), m=info(x).status;
@@ -175,7 +177,7 @@
     const terms = filters.query.toLocaleLowerCase('en-IN').split(/\s+/).filter(Boolean);
     const items = sorted(catalog.filter(x => {
       if (x.removed || (selectedStage() && !x.stages.includes(selectedStage().id))) return false;
-      const searchable = [x.title, x.abbr, x.provider, x.type, x.summary, x.qualification, x.location].join(' ').toLocaleLowerCase('en-IN');
+      const searchable = [x.title, x.abbr, x.provider, x.type, x.summary, x.qualification, x.location].flatMap(v=>[v,translated(v)]).join(' ').toLocaleLowerCase('en-IN');
       return terms.every(term => searchable.includes(term)) && (!filters.type || x.type === filters.type)
         && (!filters.match || info(x).status === filters.match)
         && (!filters.availability || availability(x) === filters.availability);
@@ -193,13 +195,14 @@
   }
   function sources() {
     const snapshot = window.SOURCE_UPDATES;
-    const pretty = t => t ? new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(t))+' IST' : 'No completed check';
+    const pretty = t => t ? new Intl.DateTimeFormat(state.language==='hi'?'hi-IN':'en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(t))+' '+translated('IST') : 'No completed check';
     const feeds = Object.entries(snapshot.feeds).map(([id,f])=>{
       const fresh = f.status==='ok' && Date.now()-Date.parse(f.lastSuccess)<172800000;
       return `<article class="pane pane-pad"><div class="section-head"><h2>${esc(f.label)}</h2>${pill(fresh?'Retrieved':'Check delayed',fresh?'good':'review')}</div><p>Last successful retrieval · ${esc(pretty(f.lastSuccess))}</p><p class="hint">${catalog.filter(x=>x.feed===id&&!x.removed).length} imported listings in this catalog</p><a class="source-link" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">Official directory ${icon('external')}</a></article>`;
     });
     const alerts = catalog.filter(x=>!x.discovered && window.yojanaSourceNote(x));
-    return intro('sources')+`<section class="pane pane-pad source-intro"><h2>Catalog refresh</h2><p>Scheduled every six hours. Last attempt · ${esc(pretty(snapshot.attempted))}.</p><p class="hint">Directory entries update automatically. Reviewed listings have profile rules. Changes to their official sources are flagged for review.</p></section><div class="stage-grid">${feeds.join('')}</div><section class="pane pane-pad source-intro"><h2>Reviewed listings needing a source check</h2>${alerts.length?`<ul>${alerts.map(x=>`<li>${link('opportunity/'+x.id,x.title,'source-link')} · ${esc(window.yojanaSourceNote(x))}</li>`).join('')}</ul>`:'<p>All monitored sources were reached on their latest check.</p>'}</section>`;
+    const portals=[['myScheme',state.language==='hi'?'https://www.myscheme.gov.in/hi':'https://www.myscheme.gov.in/'],['UP Scholarship Portal','https://scholarship.up.gov.in/'],['National Career Service','https://www.ncs.gov.in/'],['Staff Selection Commission','https://ssc.gov.in/'],['UP Rojgaar Sangam','https://rojgaarsangam.up.gov.in/']];
+    return intro('sources')+`<section class="pane pane-pad source-intro"><h2>Catalog refresh</h2><p>Scheduled every six hours. Last attempt · ${esc(pretty(snapshot.attempted))}.</p><p class="hint">Directory entries update automatically. Reviewed listings have profile rules. Changes to their official sources are flagged for review.</p></section><div class="stage-grid">${feeds.join('')}</div><section class="pane pane-pad source-intro"><h2>Reviewed listings needing a source check</h2>${alerts.length?`<ul>${alerts.map(x=>`<li>${link('opportunity/'+x.id,x.title,'source-link')} · ${esc(window.yojanaSourceNote(x))}</li>`).join('')}</ul>`:'<p>All monitored sources were reached on their latest check.</p>'}</section><section class="pane pane-pad"><h2>Other official portals</h2><p>Open these portals for additional listings. They are separate from the scheduled imports above.</p><ul>${portals.map(([label,url])=>`<li><a class="source-link" href="${url}" target="_blank" rel="noopener noreferrer">${esc(label)}</a></li>`).join('')}</ul></section>`;
   }
   const selectField=(name,label)=>{
     const choices = [...profileOptions[name]];
@@ -216,8 +219,8 @@
     const names=[...new Set(items.flatMap(x=>x.documents))], ready=names.filter(x=>state.ready[x]).length;
     return intro('documents')+(!items.length?`<div class="pane">${empty('folder','Build your checklist','Save or track an opportunity to see its document requirements here.','opportunities','Explore opportunities')}</div>`:`<section class="pane pane-pad">${section('Documents and information')}<p class="hint">${names.length ? ready+' of '+names.length+' marked ready across your saved and tracked opportunities.' : 'Open the official notice for document requirements. These listings have no reviewed checklist yet.'}</p>${docRows(items)}</section>`);
   }
-  function trackerSelect(id,label){return `<select class="control" data-progress="${id}" aria-label="Application progress for ${esc(label)}">${progress.map(p=>option(p,p,state.tracker[id])).join('')}</select>`;}
-  function applications(){const items=catalog.filter(x=>accountStatus(x.id));return intro('applications')+(items.length?`<section class="pane pane-pad">${items.map(x=>`<div class="track-row">${mark(x)}<div class="track-info"><a href="#opportunity/${x.id}">${esc(x.title)}</a><div class="hint">${esc(x.provider)}</div></div>${trackerSelect(x.id,x.title)}<button class="iconbtn" aria-label="Stop tracking ${esc(x.title)}" data-remove="${x.id}">${icon('trash')}</button></div>`).join('')}</section>`:`<div class="pane">${empty('clipboard','No applications tracked yet','Open an opportunity and choose Track progress to start your own record.','opportunities','Explore opportunities')}</div>`);}
+  function trackerSelect(id,label){return `<select class="control" data-progress="${id}" aria-label="Application progress for ${esc(translated(label))}">${progress.map(p=>option(p,p,state.tracker[id])).join('')}</select>`;}
+  function applications(){const items=catalog.filter(x=>accountStatus(x.id));return intro('applications')+(items.length?`<section class="pane pane-pad">${items.map(x=>`<div class="track-row">${mark(x)}<div class="track-info"><a href="#opportunity/${x.id}">${esc(x.title)}</a><div class="hint">${esc(x.provider)}</div></div>${trackerSelect(x.id,x.title)}<button class="iconbtn" aria-label="Stop tracking ${esc(translated(x.title))}" data-remove="${x.id}">${icon('trash')}</button></div>`).join('')}</section>`:`<div class="pane">${empty('clipboard','No applications tracked yet','Open an opportunity and choose Track progress to start your own record.','opportunities','Explore opportunities')}</div>`);}
   function detail(x) {
     if(!x) return empty('search','Opportunity unavailable','This link does not point to a catalog entry.','opportunities','Browse opportunities');
     const {status,checks}=info(x), a=availability(x),tracked=accountStatus(x.id);
@@ -225,15 +228,17 @@
     return `<a class="back" href="#opportunities">${icon('back')} Opportunities</a><section class="pane detail-top"><div class="block-title">${mark(x)}<div><div class="detail-kicker">${esc(x.provider)}</div><h1>${esc(x.title)}</h1></div></div><div class="badge-line">${pill(x.type)}${pill(...availabilityLabels[a])}</div><p>${esc(x.benefit)}</p>${listingFacts(x)}${window.yojanaSourceNote(x)?`<p class="notice">${esc(window.yojanaSourceNote(x))}</p>`:''}</section>
     <div class="details-grid detail"><div class="stack"><section class="pane pane-pad"><div class="section-head"><h2>${bi('Eligibility check','पात्रता जाँच')}</h2>${pill(...matches[status])}</div><p class="hint">${esc(translated(statusText))} ${link('profile','Edit profile','linkbtn')}</p>${checks.map(c=>`<div class="rule-row ${c.result}">${icon(({yes:'check',no:'close',unknown:'question'})[c.result])}<div class="rule-text">${esc(translated(c.label))}${c.index==null?`<small>${esc(c.result==='unknown'?translated(c.missing):c.result==='yes'?bi('Matches your profile','प्रोफ़ाइल से मेल खाता है'):bi('Outside this rule','शर्त पूरी नहीं होती'))}</small>`:''}${questionHelp(x,c)}</div>${c.index!=null?`<select class="control" data-confirm="${x.id}" data-index="${c.index}" aria-label="${esc(translated(c.label))}">${option('unknown',bi('I don’t know','पता नहीं'),c.result)}${option('yes',bi('Yes','हाँ'),c.result)}${option('no',bi('No','नहीं'),c.result)}</select>`:''}</div>`).join('')}</section>
     <section class="pane pane-pad"><h2>${bi('How to proceed','आवेदन कैसे करें')}</h2><ol class="step-list">${x.steps.map(s=>`<li>${esc(translated(s))}</li>`).join('')}</ol></section><section class="pane pane-pad"><h2>${bi('Document checklist','दस्तावेज़ सूची')}</h2><p class="hint">${x.documents.length?'Mark what you have ready. Save or track this opportunity to see it in Documents.':'The provider lists the required documents in the official notice.'}</p>${docRows([x])}</section></div>
-    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?bi('View official listing','आधिकारिक सूचना देखें'):a==='registration'?bi('Visit registration portal','पंजीकरण पोर्टल खोलें'):bi('Visit official site','आधिकारिक पोर्टल खोलें')}${icon('external')}</a></div><div class="spaced hint">${x.discovered?'Directory listing seen '+date(x.seen):'Rules reviewed '+date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.source)}">${bi('Official source','आधिकारिक नियम')} ${icon('external')}</a>${x.additionalSource?`<div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.additionalSource.url)}">${esc(x.additionalSource.label)} ${icon('external')}</a></div>`:''}<div class="actions"><button class="subbtn" data-share="${x.id}">${bi('Share listing','लिंक साझा करें')}</button><button class="linkbtn" data-report="${x.id}">${bi('Report an issue','समस्या बताएँ')}</button></div></section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
+    <aside class="stack"><section class="pane pane-pad"><h2>Availability</h2>${pill(...availabilityLabels[a])}<p class="spaced">${a==='closed'&&x.intake!=='closed'?'The published application window has ended. ':''}${esc(x.intakeNote)}</p><div class="actions"><a class="btn" href="${esc(x.apply)}" target="_blank" rel="noopener noreferrer">${a==='closed'?bi('View official listing','आधिकारिक सूचना देखें'):a==='registration'?bi('Visit registration portal','पंजीकरण पोर्टल खोलें'):bi('Visit official site','आधिकारिक पोर्टल खोलें')}${icon('external')}</a></div><div class="spaced hint">${x.discovered?'Directory listing seen '+date(x.seen):'Rules reviewed '+date(x.verified)}</div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(state.language==='hi' && x.hindiSource || x.source)}">${bi('Official source','आधिकारिक नियम')} ${icon('external')}</a>${x.additionalSource?`<div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(x.additionalSource.url)}">${esc(x.additionalSource.label)} ${icon('external')}</a></div>`:''}<div class="actions"><button class="subbtn" data-share="${x.id}">${bi('Share listing','लिंक साझा करें')}</button><button class="linkbtn" data-report="${x.id}">${bi('Report an issue','समस्या बताएँ')}</button></div></section><section class="pane pane-pad"><h2>Your progress</h2><p class="hint">Update your status here after taking action on the official site.</p><div class="actions">${tracked?trackerSelect(x.id,x.title):`<button class="subbtn" data-track="${x.id}">${icon('clipboard')}Track progress</button>`}${bookmark(x)}</div></section></aside></div>`;
   }
   function render() {
     const {page,id}=currentRoute();
     const item=catalog.find(x=>x.id===id);
     const pages={overview,opportunities,sources,stages:lifeStages,profile,saved,documents,applications,opportunity:()=>detail(item)};
-    shell.innerHTML=layout(page,pages[page](),page==='opportunity'?(item?.title||'Opportunity'):meta[page][0]);
+    paint(shell,layout(page,pages[page](),page==='opportunity'?(item?.title||'Opportunity'):meta[page][0]));
+    if(document.documentElement)document.documentElement.lang=state.language;
+    const skip=document.querySelector('.skip');if(skip)skip.textContent=translated('Skip to content');
   }
-  function displayDialog(content) {dialog.innerHTML=`<button class="iconbtn close" aria-label="Close dialog" data-action="dismiss">${icon('close')}</button>${content}`;dialog.showModal();}
+  function displayDialog(content) {paint(dialog,`<button class="iconbtn close" aria-label="Close dialog" data-action="dismiss">${icon('close')}</button>${content}`);dialog.showModal();}
   function redraw(focusSelector) {
     const y=window.scrollY;
     render();
@@ -251,16 +256,16 @@
       const item=catalog.find(x=>x.id===actionId);
       if(!item)return;
       if(el.dataset.calendar && canCalendar(item)){
-        const url=URL.createObjectURL(new Blob([tools.calendar(item)],{type:'text/calendar;charset=utf-8'}));
+        const url=URL.createObjectURL(new Blob([tools.calendar({...item,title:translated(item.title)},new Date(),state.language)],{type:'text/calendar;charset=utf-8'}));
         const a=document.createElement('a');a.href=url;a.download=item.id+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);return;
       }
       if(el.dataset.report){
         const labels=['अंतिम तिथि बदली','आवेदन लिंक काम नहीं करता','योग्यता स्पष्ट नहीं','अन्य त्रुटि'];
-        displayDialog(`<h2>${bi('Report an issue','समस्या बताएँ')}</h2><p>${bi('Choose a problem to draft a public GitHub issue. Sign in there to submit. Include only public listing information.','सार्वजनिक GitHub रिपोर्ट का मसौदा खोलने के लिए समस्या चुनें। जमा करने के लिए वहाँ साइन इन करें। केवल सार्वजनिक जानकारी लिखें।')}</p><div class="stack">${tools.issueTypes.map((type,i)=>`<a class="subbtn" target="_blank" rel="noopener noreferrer" href="${esc(tools.issueUrl(item,type))}">${esc(bi(type,labels[i]))}</a>`).join('')}</div>`);return;
+        displayDialog(`<h2>${bi('Report an issue','समस्या बताएँ')}</h2><p>${bi('Choose a problem to draft a public GitHub issue. Sign in there to submit. Include only public listing information.','सार्वजनिक गिटहब रिपोर्ट का मसौदा खोलने के लिए समस्या चुनें। जमा करने के लिए वहाँ साइन इन करें। केवल सार्वजनिक जानकारी लिखें।')}</p><div class="stack">${tools.issueTypes.map((type,i)=>`<a class="subbtn" target="_blank" rel="noopener noreferrer" href="${esc(tools.issueUrl({...item,title:translated(item.title)},type,state.language))}">${esc(bi(type,labels[i]))}</a>`).join('')}</div>`);return;
       }
       if(el.dataset.share){
-        const url=tools.publicUrl(actionId),text=item.title+(item.closesOn?' · '+bi('Published deadline','प्रकाशित अंतिम तिथि')+' '+date(item.closesOn):'');
-        try{if(navigator.share){await navigator.share({title:item.title,text,url});return;}}catch(e){if(e.name==='AbortError')return;}
+        const url=tools.publicUrl(actionId),text=translated(item.title)+(item.closesOn?' · '+bi('Published deadline','प्रकाशित अंतिम तिथि')+' '+date(item.closesOn):'');
+        try{if(navigator.share){await navigator.share({title:translated(item.title),text,url});return;}}catch(e){if(e.name==='AbortError')return;}
         const message=text+'\n'+url;
         try{await navigator.clipboard.writeText(message);toast(bi('Listing copied.','लिंक कॉपी हुआ।'));}catch{displayDialog(`<h2>${bi('Share listing','लिंक साझा करें')}</h2><textarea class="control" readonly aria-label="Public listing link">${esc(message)}</textarea>`);}return;
       }
@@ -279,11 +284,11 @@
       case 'clear':Object.assign(filters, initialFilters);if (selectedStage()) location.hash='opportunities';render();document.querySelector('[data-filter=query]')?.focus();break;
     }
   });
-  document.addEventListener('input',e=>{if(e.target.dataset.filter==='query'){filters.query=e.target.value;document.querySelector('#results').innerHTML=results();}});
+  document.addEventListener('input',e=>{if(e.target.dataset.filter==='query'){filters.query=e.target.value;paint(document.querySelector('#results'),results());}});
   document.addEventListener('change',e=>{
     const el=e.target;
     if(el.hasAttribute('data-stage-picker')) {location.hash=el.value?'opportunities/'+el.value:'opportunities';return;}
-    if(el.dataset.filter&&el.dataset.filter!=='query'){filters[el.dataset.filter]=el.value;document.querySelector('#results').innerHTML=results();}
+    if(el.dataset.filter&&el.dataset.filter!=='query'){filters[el.dataset.filter]=el.value;paint(document.querySelector('#results'),results());}
     if(el.dataset.doc){state.ready[el.dataset.doc]=el.checked;save();redraw(`[data-doc="${CSS.escape(el.dataset.doc)}"]`);toast(el.checked?'Marked ready.':'Marked as still needed.');}
     if(el.dataset.progress){state.tracker[el.dataset.progress]=el.value;save();toast('Progress updated.');}
     if(el.dataset.confirm){const id=el.dataset.confirm;state.answers[id]={...state.answers[id],[el.dataset.index]:el.value};save();redraw(`[data-confirm="${id}"][data-index="${el.dataset.index}"]`);toast('Eligibility check updated.');}

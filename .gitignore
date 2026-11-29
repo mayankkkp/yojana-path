@@ -1,2 +1,5 @@
 /.openai/
 __pycache__/
+node_modules/
+tools/qa/.pylibs/
+tools/qa/.model/
