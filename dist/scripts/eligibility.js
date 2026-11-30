@@ -12,7 +12,20 @@
     return 'unknown';
   }
   function evaluate(item, profile, confirmations) {
+    const study=window.YPStudy, rows=study.records(profile);
+    const practical=study.requirements(item), months=profile.workMonths;
+    profile = study.forRules(item,profile);
     const checks = item.criteria.map(rule => ({label: rule.label, missing: rule.missing || rule.label, result: ruleResult(rule, profile)}));
+    if(!item.discovered && !item.guide && practical.length && rows.length){
+      const compatible=practical.filter(r=>rows.some(row=>study.accepts(r,row)));
+      if(!compatible.length && rows.every(row=>row.level && row.status)){
+        checks.push({label:'Accepted qualification and study status',result:'no'});
+      }
+      if(Number.isInteger(months) && compatible.length && compatible.every(r=>r.min!=null || r.max!=null)){
+        const ok=compatible.some(r=>months>=(r.min??0) && months<=(r.max??Infinity));
+        checks.push({label:'Published work experience range',result:ok?'yes':'no'});
+      }
+    }
     (item.confirmations || []).forEach((label, i) => checks.push({label, missing: label, result: confirmations?.[i] || 'unknown', index: i}));
     let status = 'match';
     if (item.discovered || window.yojanaNeedsReview(item)) status = 'review';

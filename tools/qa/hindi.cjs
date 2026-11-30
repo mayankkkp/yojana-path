@@ -29,5 +29,35 @@ for(const page of ['overview','profile','sources','opportunities','stages','save
   events.hashchange({oldURL});
   audit(document.querySelector('#shell'));
 }
+env.location.hash='#profile';
+events.hashchange({oldURL:''});
+const form=document.querySelector('#profile-form');
+const row=form.querySelector('.study-row');
+function choose(select,value){
+  for(const o of select.querySelectorAll('option'))o.removeAttribute('selected');
+  select.querySelector('option[value="'+value+'"]').setAttribute('selected','');
+  select.dispatchEvent(new document.defaultView.Event('change',{bubbles:true}));
+}
+choose(row.querySelector('[name=level]'),'bsc');
+choose(row.querySelector('[name=stream]'),'biotech');
+choose(row.querySelector('[name=studyStatus]'),'completed');
+form.querySelector('[data-action=add-study]').click();
+if(form.querySelectorAll('.study-row').length!==2)throw Error('Adding a qualification failed');
+form.querySelectorAll('[data-action=remove-study]')[1].click();
+form.querySelector('[name=preferredName]').value='नेहा';
+form.querySelector('[name=workYears]').value='1';
+form.querySelector('[name=workRemainder]').value='6';
+env.FormData=class {constructor(f){this.f=f}get(k){return this.f.querySelector('[name="'+k+'"]')?.value??null}};
+form.dispatchEvent(new document.defaultView.Event('submit',{bubbles:true,cancelable:true}));
+if(local.profile.workMonths!==18 || local.profile.studies[0]?.stream!=='biotech' || local.profile.preferredName!=='नेहा')throw Error('Profile did not save');
+env.location.hash='#opportunities';
+events.hashchange({oldURL:'#profile'});
+choose(document.querySelector('[data-filter=level]'),'btech');
+choose(document.querySelector('[data-filter=stream]'),'computer');
+audit(document.querySelector('#shell'));
+env.location.hash='#profile';
+events.hashchange({oldURL:'#opportunities'});
+if(document.querySelector('[name=stream]').value!=='biotech')throw Error('Profile qualification did not restore');
+audit(document.querySelector('#shell'));
 if(failures.size){console.error([...failures].sort().join('\n'));process.exitCode=1;}
 else console.log('Verified Hindi text and accessibility labels across '+env.CATALOG.length+' detail pages and eight workspace views.');
