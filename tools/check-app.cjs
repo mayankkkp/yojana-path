@@ -22,6 +22,18 @@ env.window=env;
 vm.createContext(env);
 for(const script of scripts) vm.runInContext(fs.readFileSync(path.join(dist,script),'utf8'),env,{filename:script});
 const records=env.CATALOG, snapshot=env.SOURCE_UPDATES;
+// Exercise the deadline discrepancy even when today's directory agrees with the notice.
+const exampleDate='2031-04-17';
+const deadlineExample={id:'test-deadline-discrepancy',closesOn:'2031-04-10'};
+snapshot.directoryDeadlines[deadlineExample.id]=exampleDate;
+const deadlineNote=env.yojanaSourceNote(deadlineExample);
+delete snapshot.directoryDeadlines[deadlineExample.id];
+for(const prefix of ['', ' · ']){
+  const hindi=env.YPHindi.text(prefix+deadlineNote);
+  assert.ok(hindi.startsWith(prefix) && hindi.includes(exampleDate));
+  assert.match(hindi,/पुष्टि/);
+  assert.doesNotMatch(hindi,/[a-z]/i);
+}
 const shell=doc.querySelector('#shell');
 function route(hash){
   const oldURL=env.location.hash;

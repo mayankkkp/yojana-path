@@ -27,7 +27,10 @@
   }
   function text(value){
     init();
-    const s=String(value??'');
+    const s=String(value??'').replace(
+      /The latest official directory gives (\d{4}-\d{2}-\d{2}) as the deadline\. This differs from the reviewed notice\. Confirm the date with the provider\./g,
+      'नवीनतम आधिकारिक सूची में अंतिम तिथि $1 दी गई है। यह जाँची गई सूचना में दी गई तिथि से अलग है। संबंधित संस्था से अंतिम तिथि की पुष्टि करें।'
+    );
     if(!/[a-z]/i.test(s) || /^https?:\/\//i.test(s))return s;
     const key=s.trim();
     const clean = str=>str.split(/(https?:\/\/\S+|ICTS-Notice-[\d/]+|P\.Rect\.\/R&D\/[\d/]+|SCDT\/FlexE\/[\d/]+|[A-Z]{4,}\d{5,})/g).map((part,i)=>i%2?part:part.replace(/([\u0900-\u097f])\s*\([A-Za-z][A-Za-z0-9 /-]*\)/g,'$1').replace(phrases,k=>vocabulary[k])).join('');
